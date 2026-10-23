@@ -15,6 +15,7 @@ import { CommonActions } from '@react-navigation/native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { BACKEND_URL, useAuth } from '../../context/AuthContext';
 import { MOCKUP_OPTIONS } from '../Smart/SmartScreenSections/SmartScreen.constants';
+import { APP_VERSION_LABEL } from '../../config/appVersion';
 import Screen from '../Screen';
 import { useBottomSpacing } from '../../navigation/tabBarLayout';
 import routes from '../../navigation/routes';
@@ -518,6 +519,7 @@ export default function AccountDetailsScreen({ route, navigation }) {
             </TouchableOpacity>
           </>
         )}
+        <Text style={styles.versionText}>{APP_VERSION_LABEL}</Text>
       </ScrollView>
       {renderEditNameModal()}
       {renderEditPasswordModal()}
@@ -526,6 +528,7 @@ export default function AccountDetailsScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  versionText: { marginTop: 24, textAlign: 'center', fontSize: 12, letterSpacing: 0.5, color: '#9a8fb5' },
   screen: { backgroundColor: '#f8f6fc' },
   scroll: { flex: 1 },
   content: { flexGrow: 1, padding: 18, paddingBottom: 48 },

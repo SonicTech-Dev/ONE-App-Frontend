@@ -7,6 +7,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import MaterialFilledTextField from '../components/MaterialUI/MaterialFilledTextField';
 import UploadScreen from "./UploadScreen";
 import { useAuth, BACKEND_URL } from '../context/AuthContext';
+import { APP_VERSION_LABEL } from '../config/appVersion';
 import { DEFAULT_RESIDENCE_ID } from '../components/Smart/SmartScreenSections/SmartScreen.constants';
 
 export default function WelcomeScreen({ navigation }) {
@@ -273,6 +274,7 @@ export default function WelcomeScreen({ navigation }) {
               </TouchableOpacity>
             )}
 
+            <Text style={styles.versionText}>{APP_VERSION_LABEL}</Text>
           </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -282,6 +284,13 @@ export default function WelcomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  versionText: {
+    marginTop: 22,
+    textAlign: 'center',
+    fontSize: 12,
+    letterSpacing: 0.5,
+    color: '#4a3f6b',
+  },
   container: {
     alignItems: 'center',
     paddingTop: 70,
