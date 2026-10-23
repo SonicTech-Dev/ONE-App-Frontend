@@ -16,7 +16,7 @@ export default function SmartLockScreen({ route, navigation }) {
   const { networkMode } = useAuth();
   const bottomSpacing = useBottomSpacing();
   const selectedOption = normalizeMode(route?.params?.selectedOption, networkMode);
-  const selectedMockup = route?.params?.selectedMockup || 'mockup2';
+  const selectedMockup = route?.params?.selectedMockup || 'mockup1';
 
   const navigateWithinSmartStack = (screenName, params) => {
     const state = navigation?.getState?.();

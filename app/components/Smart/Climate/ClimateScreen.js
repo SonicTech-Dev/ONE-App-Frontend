@@ -98,7 +98,7 @@ const buildAcTiles = (json, mode) => {
 export default function ClimateScreen({ route, navigation }) {
   const params = route?.params || {};
   const selectedOption = String(params.selectedOption || 'WAN').toUpperCase() === 'LAN' ? 'LAN' : 'WAN';
-  const selectedMockup = params.selectedMockup || MOCKUP_OPTIONS.MOCKUP_2;
+  const selectedMockup = params.selectedMockup || MOCKUP_OPTIONS.MOCKUP_1;
   const selectedResidenceId = params.selectedResidenceId || '';
   const familyName = params.familyName || '';
   const mode = selectedOption.toLowerCase();

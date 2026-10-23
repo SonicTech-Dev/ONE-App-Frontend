@@ -25,7 +25,7 @@ import { MOCKUP_OPTIONS } from './SmartScreenSections/SmartScreen.constants';
  */
 export default function DeviceListOnlineStatus({
   selectedOption = 'LAN',
-  selectedMockup = MOCKUP_OPTIONS.MOCKUP_2,
+  selectedMockup = MOCKUP_OPTIONS.MOCKUP_1,
   pollingInterval = 30000,
 
   // Endpoints

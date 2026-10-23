@@ -20,6 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import {
   MOCKUP_OPTIONS,
+  CLIENT_RESIDENCE_NAME,
   SMARTSCREEN_RESIDENCE_IDS,
 } from '../components/Smart/SmartScreenSections/SmartScreen.constants';
 import { useAuth } from '../context/AuthContext';
@@ -118,7 +119,7 @@ const CONTACT_TYPE_META = {
 const DEFAULT_TYPE_META = { icon: 'phone-outline', color: '#6f4bd8', bg: '#efe9ff' };
 
 const formatMockupLabel = (mockup) => {
-  if (mockup === MOCKUP_OPTIONS.MOCKUP_1) return 'Mockup 1';
+  if (mockup === MOCKUP_OPTIONS.MOCKUP_1) return CLIENT_RESIDENCE_NAME;
   if (mockup === MOCKUP_OPTIONS.MOCKUP_2) return 'Mockup 2';
   return 'None';
 };
@@ -145,9 +146,9 @@ export default function ContactsScreen({ navigation, route }) {
   const [registeredTransport, setRegisteredTransport] = useState(null); // 'wan' | 'lan' | null
   const [registeredMockup, setRegisteredMockup] = useState(null);
 
-  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
-    ? MOCKUP_OPTIONS.MOCKUP_1
-    : MOCKUP_OPTIONS.MOCKUP_2;
+  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_2
+    ? MOCKUP_OPTIONS.MOCKUP_2
+    : MOCKUP_OPTIONS.MOCKUP_1;
   const selectedOption = String(route?.params?.selectedOption || '').toUpperCase() === 'LAN' ? 'LAN' : 'WAN';
   const selectedTransport = selectedOption.toLowerCase();
 

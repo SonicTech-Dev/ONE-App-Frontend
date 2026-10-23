@@ -49,9 +49,9 @@ export default function AccountDetailsScreen({ route, navigation }) {
   const bottomSpacing = useBottomSpacing();
   const activeNetworkMode = normalizeNetworkMode(route?.params?.selectedOption, networkMode);
   const isLan = activeNetworkMode === 'LAN';
-  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
-    ? MOCKUP_OPTIONS.MOCKUP_1
-    : MOCKUP_OPTIONS.MOCKUP_2;
+  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_2
+    ? MOCKUP_OPTIONS.MOCKUP_2
+    : MOCKUP_OPTIONS.MOCKUP_1;
   const selectedResidenceId = route?.params?.selectedResidenceId || RESIDENCE_IDS[selectedMockup];
   const [accountInfo, setAccountInfo] = useState(null);
   const [authRole, setAuthRole] = useState('');

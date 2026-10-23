@@ -71,9 +71,9 @@ export default function SL50LockScreen({ route }) {
       ? 'LAN'
       : 'WAN';
 
-  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
-    ? MOCKUP_OPTIONS.MOCKUP_1
-    : MOCKUP_OPTIONS.MOCKUP_2;
+  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_2
+    ? MOCKUP_OPTIONS.MOCKUP_2
+    : MOCKUP_OPTIONS.MOCKUP_1;
   const isMockup1 = selectedMockup === MOCKUP_OPTIONS.MOCKUP_1;
 
   const wanRtspUrl = route?.params?.wanRtspUrl || (

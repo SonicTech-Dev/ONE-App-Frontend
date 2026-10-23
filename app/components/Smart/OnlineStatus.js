@@ -32,7 +32,7 @@ const isAuthFailurePayload = (payload) => {
  */
 export default function OnlineStatus({
   selectedOption = 'LAN',
-  selectedMockup = MOCKUP_OPTIONS.MOCKUP_2,
+  selectedMockup = MOCKUP_OPTIONS.MOCKUP_1,
   pollingInterval = 10000,
   wanBackendUrl = 'https://one-development.soniciot.com/device_status/',
   lanUrl = 'http://192.168.2.115/api/v1.0/device',

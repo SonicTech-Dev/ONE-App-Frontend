@@ -2,17 +2,12 @@ import React, { useState } from 'react';
 import { View, StyleSheet, Image, TouchableOpacity, Text, Alert, StatusBar, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Video } from 'react-native-video';
-import { Picker } from '@react-native-picker/picker';
 import AppButton from '../components/AppButton';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MaterialFilledTextField from '../components/MaterialUI/MaterialFilledTextField';
 import UploadScreen from "./UploadScreen";
 import { useAuth, BACKEND_URL } from '../context/AuthContext';
-
-const RESIDENCE_IDS = {
-  mockup1: 'r45844047053e43d78fe5272c5badbd3a',
-  mockup2: 'rabd2c6d2aecc4ce3be11e25b4ecd3c82',
-};
+import { DEFAULT_RESIDENCE_ID } from '../components/Smart/SmartScreenSections/SmartScreen.constants';
 
 export default function WelcomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -27,7 +22,6 @@ export default function WelcomeScreen({ navigation }) {
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [selectedResidence, setSelectedResidence] = useState('mockup2');
   
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -74,7 +68,8 @@ export default function WelcomeScreen({ navigation }) {
       first_name: firstName, 
       last_name: lastName,
       auth: 'user',
-      residence_id: RESIDENCE_IDS[selectedResidence]
+      // Client build: every account is registered to the Laguna ONE Mockup residence.
+      residence_id: DEFAULT_RESIDENCE_ID
     };
     
     try {
@@ -217,19 +212,6 @@ export default function WelcomeScreen({ navigation }) {
                   autoCorrect={false}
                   marginTop={10}
                 />
-                <View style={styles.residencePickerContainer}>
-                  <Text style={styles.residencePickerLabel}>Residence</Text>
-                  <Picker
-                    selectedValue={selectedResidence}
-                    onValueChange={setSelectedResidence}
-                    style={styles.residencePicker}
-                    mode="dropdown"
-                    dropdownIconColor="#666"
-                  >
-                    <Picker.Item label="Mockup 1" value="mockup1" />
-                    <Picker.Item label="Mockup 2" value="mockup2" />
-                  </Picker>
-                </View>
               </>
             )}
 
@@ -270,7 +252,7 @@ export default function WelcomeScreen({ navigation }) {
               disabled={
                 !isValidEmail(email) || 
                 password.length < 6 || 
-                (!isLoginMode && (!firstName || !lastName || !selectedResidence)) || 
+                (!isLoginMode && (!firstName || !lastName)) || 
                 loading
               }
               opacity={loading ? 0.5 : 1}
@@ -374,23 +356,6 @@ const styles = StyleSheet.create({
   },
   modeBannerLan: {
     backgroundColor: '#edf8ef',
-  },
-  residencePickerContainer: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 4,
-    marginTop: 10,
-    paddingLeft: 12,
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  residencePickerLabel: {
-    color: '#666',
-    fontSize: 12,
-    paddingTop: 8,
-  },
-  residencePicker: {
-    height: 54,
-    color: '#000',
   },
   modeBannerLabel: {
     color: '#1c1c1c',

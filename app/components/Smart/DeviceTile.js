@@ -1,9 +1,82 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import FontAwesome6 from 'react-native-vector-icons/FontAwesome6';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+
+const SWITCH_TRACK_WIDTH = 52;
+const SWITCH_KNOB_SIZE = 24;
+const SWITCH_PADDING = 3;
+const SWITCH_TRAVEL = SWITCH_TRACK_WIDTH - SWITCH_KNOB_SIZE - SWITCH_PADDING * 2;
+
+// Sensors report a generic on/off state; translate it into words that describe
+// what the sensor actually saw, so it never reads like a power control.
+const getSensorState = (title, status, isOn) => {
+  const name = title.toLowerCase();
+  const raw = String(status || '').trim();
+  const isBinary = !raw || /^(on|off)$/i.test(raw);
+
+  if (!isBinary) {
+    const alert = isOn || /open|alarm|alert|detect|trigger|leak|smoke/i.test(raw);
+    return { label: raw, alert };
+  }
+
+  if (name.includes('door') || name.includes('window')) {
+    return { label: isOn ? 'Open' : 'Closed', alert: isOn };
+  }
+  if (name.includes('motion') || name.includes('presence') || name.includes('presense')) {
+    return { label: isOn ? 'Detected' : 'Clear', alert: isOn };
+  }
+  return { label: isOn ? 'Alarm' : 'Normal', alert: isOn };
+};
+
+const getSensorIcon = (title, alert) => {
+  const name = title.toLowerCase();
+  if (name.includes('door') || name.includes('window')) {
+    return alert ? 'door-open' : 'door-closed-lock';
+  }
+  return alert ? 'alert-circle' : 'shield-check';
+};
+
+const PowerSwitch = ({ isOn, onPress, disabled }) => {
+  const progress = useRef(new Animated.Value(isOn ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: isOn ? 1 : 0,
+      duration: 180,
+      useNativeDriver: false,
+    }).start();
+  }, [isOn, progress]);
+
+  const trackColor = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['#e6e1ef', '#6f4bd8'],
+  });
+  const translateX = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, SWITCH_TRAVEL],
+  });
+
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled}
+      activeOpacity={0.8}
+      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: !!isOn, disabled: !!disabled }}
+      style={disabled ? styles.switchDisabled : null}
+    >
+      <Animated.View style={[styles.switchTrack, { backgroundColor: trackColor }]}>
+        <Animated.View style={[styles.switchKnob, { transform: [{ translateX }] }]}>
+          <MaterialCommunityIcons name="power" size={14} color={isOn ? '#6f4bd8' : '#a9a1bb'} />
+        </Animated.View>
+      </Animated.View>
+    </TouchableOpacity>
+  );
+};
 
 const DeviceTile = ({
   selectedOption,
@@ -40,6 +113,8 @@ const DeviceTile = ({
     title.toLowerCase().includes('hypanel supreme') ||
     title.toLowerCase().includes('hypanel lux');
 
+  const sensorState = isSensor ? getSensorState(title, status, isOn) : null;
+
   // Keep tile surface consistent with the Smart page's purple-white visual language.
   const glassStyle = {
     backgroundColor: '#ffffff',
@@ -57,11 +132,17 @@ const DeviceTile = ({
           {iconName && library === 'MaterialIcons' && <MaterialIcons name={iconName} size={30} color="#ffffff" />}
         </View>
         
-        {/* Sensor Status Indicator */}
+        {/* Sensor state: read-only chip, colour-coded by safe / alert */}
         {isSensor && (
-          <View style={[styles.sensorBadge, isOn ? styles.sensorActive : styles.sensorInactive]}>
-            <View style={[styles.pulseDot, isOn ? styles.dotActive : styles.dotInactive]} />
-            <Text style={styles.sensorText}>{status || (isOn ? 'Triggered' : 'Normal')}</Text>
+          <View style={[styles.sensorBadge, sensorState.alert ? styles.sensorBadgeAlert : styles.sensorBadgeSafe]}>
+            <MaterialCommunityIcons
+              name={getSensorIcon(title, sensorState.alert)}
+              size={14}
+              color={sensorState.alert ? '#d93a30' : '#1f8a4c'}
+            />
+            <Text style={[styles.sensorText, sensorState.alert ? styles.sensorTextAlert : styles.sensorTextSafe]}>
+              {sensorState.label}
+            </Text>
           </View>
         )}
       </View>
@@ -72,23 +153,13 @@ const DeviceTile = ({
       </View>
 
       <View style={styles.footer}>
-        {!isSensor && !hideStatusForPanel ? <Text style={styles.status}>{status}</Text> : <View />}
-        
-        {/* Realistic Power Pill Button */}
+        {!isSensor && !hideStatusForPanel ? (
+          <Text style={[styles.status, isOn ? styles.statusOn : styles.statusOff]}>{status}</Text>
+        ) : <View />}
+
+        {/* Power switch: the only tappable control on a tile */}
         {onToggle && !isSensor && !isPanel && (
-          <TouchableOpacity
-            style={[styles.powerButton, isOn ? styles.powerButtonActive : styles.powerButtonInactive]}
-            onPress={handleToggle}
-            disabled={disabled}
-            activeOpacity={0.7}
-          >
-            <View style={styles.powerContent}>
-              <View style={[styles.powerIndicator, isOn ? styles.indicatorActive : styles.indicatorInactive]} />
-              <Text style={[styles.powerText, isOn ? styles.powerTextActive : styles.powerTextInactive]}>
-                {isOn ? 'ON' : 'OFF'}
-              </Text>
-            </View>
-          </TouchableOpacity>
+          <PowerSwitch isOn={isOn} onPress={handleToggle} disabled={disabled} />
         )}
       </View>
     </Wrapper>
@@ -156,98 +227,68 @@ const styles = StyleSheet.create({
   },
   status: {
     fontSize: 14,
-    color: '#6a4ab8',
     fontWeight: '700',
     marginBottom: 2,
   },
-  
-  // Power Button Styles
-  powerButton: {
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 1,
+  statusOn: {
+    color: '#6a4ab8',
+  },
+  statusOff: {
+    color: '#9a93ab',
+  },
+
+  // Power Switch Styles
+  switchTrack: {
+    width: SWITCH_TRACK_WIDTH,
+    height: SWITCH_KNOB_SIZE + SWITCH_PADDING * 2,
+    borderRadius: (SWITCH_KNOB_SIZE + SWITCH_PADDING * 2) / 2,
+    padding: SWITCH_PADDING,
     justifyContent: 'center',
-    alignItems: 'center',
   },
-  powerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  powerButtonActive: {
-    backgroundColor: '#6f4bd8',
-    borderColor: '#6f4bd8',
-    shadowColor: '#6f4bd8',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  powerButtonInactive: {
-    backgroundColor: '#f4eeff',
-    borderColor: '#e8dbff',
-  },
-  powerIndicator: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-  indicatorActive: {
+  switchKnob: {
+    width: SWITCH_KNOB_SIZE,
+    height: SWITCH_KNOB_SIZE,
+    borderRadius: SWITCH_KNOB_SIZE / 2,
     backgroundColor: '#ffffff',
-    shadowColor: '#ffffff',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#2f2853',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 3,
   },
-  indicatorInactive: {
-    backgroundColor: '#b9a7e7',
-  },
-  powerText: {
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  powerTextActive: {
-    color: '#ffffff',
-  },
-  powerTextInactive: {
-    color: '#6d52b2',
+  switchDisabled: {
+    opacity: 0.45,
   },
 
   // Sensor Badge Styles
   sensorBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: '#f1eaff',
+    paddingVertical: 5,
+    paddingLeft: 8,
+    paddingRight: 10,
+    borderRadius: 8,
+    borderWidth: 1,
   },
-  pulseDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 6,
+  sensorBadgeSafe: {
+    backgroundColor: '#eaf8ef',
+    borderColor: '#c9ecd6',
   },
-  dotActive: {
-    backgroundColor: '#ff3b30', // Alert Red
-    shadowColor: '#ff3b30',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 6,
-  },
-  dotInactive: {
-    backgroundColor: '#34c759', // Safe Green
-    shadowColor: '#34c759',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 4,
+  sensorBadgeAlert: {
+    backgroundColor: '#ffeeed',
+    borderColor: '#ffcdc9',
   },
   sensorText: {
-    color: '#5d46a2',
+    marginLeft: 5,
     fontSize: 12,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-  }
+    fontWeight: '700',
+  },
+  sensorTextSafe: {
+    color: '#1f8a4c',
+  },
+  sensorTextAlert: {
+    color: '#d93a30',
+  },
 });

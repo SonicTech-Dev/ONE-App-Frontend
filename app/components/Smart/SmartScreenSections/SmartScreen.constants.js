@@ -1,5 +1,5 @@
 // Put your INITIAL_DEVICE_CATEGORIES and LAN_HEADERS here
-//Mockup Site Device ID and Category//
+//Laguna ONE Mockup Device ID and Category//
 export const MOCKUP_1_DEVICE_CATEGORIES = [
       {
         category: 'Living Room',
@@ -588,7 +588,7 @@ export const MOCKUP_2_DEVICE_CATEGORIES = [
       },  
 ];
 
-export const INITIAL_DEVICE_CATEGORIES = MOCKUP_2_DEVICE_CATEGORIES;
+export const INITIAL_DEVICE_CATEGORIES = MOCKUP_1_DEVICE_CATEGORIES;
 
 export const SMARTSCREEN_RESIDENCE_IDS = {
   MOCKUP_1: 'r45844047053e43d78fe5272c5badbd3a',
@@ -605,6 +605,22 @@ export const MOCKUP_OPTIONS = {
   MOCKUP_2: 'mockup2',
 };
 
+// Client build: Laguna ONE Mockup (Mockup 1) is the only residence exposed in the app.
+export const CLIENT_RESIDENCE_NAME = 'Laguna ONE Mockup';
+export const DEFAULT_MOCKUP = MOCKUP_OPTIONS.MOCKUP_1;
+export const DEFAULT_RESIDENCE_ID = SMARTSCREEN_RESIDENCE_IDS.MOCKUP_1;
+
+// Cloud family names for the client residence may still be the internal
+// "Mockup Panel 1" / "Mockup Kit 1" labels; always show the client-facing name
+// unless the family has been given a custom name.
+export const getFamilyDisplayName = (familyName, residenceId) => {
+  const name = String(familyName || '').trim();
+  if (residenceId === SMARTSCREEN_RESIDENCE_IDS.MOCKUP_1 && (!name || /^mockup/i.test(name))) {
+    return CLIENT_RESIDENCE_NAME;
+  }
+  return name;
+};
+
 export const INTERCOM_DEVICE_CONFIG_BY_MOCKUP = {
   [MOCKUP_OPTIONS.MOCKUP_1]: {
     deviceId: '0C11052C6E92',
@@ -618,11 +634,11 @@ export const INTERCOM_DEVICE_CONFIG_BY_MOCKUP = {
   },
 };
 
-export const getIntercomConfigByMockup = (selectedMockup = MOCKUP_OPTIONS.MOCKUP_2) => {
-  return INTERCOM_DEVICE_CONFIG_BY_MOCKUP[selectedMockup] || INTERCOM_DEVICE_CONFIG_BY_MOCKUP[MOCKUP_OPTIONS.MOCKUP_2];
+export const getIntercomConfigByMockup = (selectedMockup = DEFAULT_MOCKUP) => {
+  return INTERCOM_DEVICE_CONFIG_BY_MOCKUP[selectedMockup] || INTERCOM_DEVICE_CONFIG_BY_MOCKUP[DEFAULT_MOCKUP];
 };
 
-export const getDeviceCategoriesByMockup = (selectedMockup = MOCKUP_OPTIONS.MOCKUP_2) => {
+export const getDeviceCategoriesByMockup = (selectedMockup = DEFAULT_MOCKUP) => {
   const source = selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
     ? MOCKUP_1_DEVICE_CATEGORIES
     : MOCKUP_2_DEVICE_CATEGORIES;

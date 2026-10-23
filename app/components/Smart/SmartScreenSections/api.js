@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import { MOCKUP_OPTIONS } from './SmartScreen.constants';
 
-function resolveResidenceId(selectedMockup = MOCKUP_OPTIONS.MOCKUP_2) {
+function resolveResidenceId(selectedMockup = MOCKUP_OPTIONS.MOCKUP_1) {
   return selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
     ? 'r45844047053e43d78fe5272c5badbd3a'
     : 'rabd2c6d2aecc4ce3be11e25b4ecd3c82';
@@ -22,7 +22,7 @@ export const controlDevice = async (
 ) => {
   const {
     suppressErrorAlert = false,
-    selectedMockup = MOCKUP_OPTIONS.MOCKUP_2,
+    selectedMockup = MOCKUP_OPTIONS.MOCKUP_1,
     selectedResidenceId = '',
   } = options;
   const activeResidenceId = resolveActiveResidenceId(selectedMockup, selectedResidenceId);
@@ -136,7 +136,7 @@ export const deviceStatus = async (
     deviceTitle = '',
     abilityId = '',
     strictDeviceId = false,
-    selectedMockup = MOCKUP_OPTIONS.MOCKUP_2,
+    selectedMockup = MOCKUP_OPTIONS.MOCKUP_1,
     selectedResidenceId = '',
   } = options;
   const isHyPanel = String(deviceTitle || '').toLowerCase().includes('hypanel');

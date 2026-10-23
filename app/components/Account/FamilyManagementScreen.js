@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../../context/AuthContext';
-import { MOCKUP_OPTIONS } from '../Smart/SmartScreenSections/SmartScreen.constants';
+import { MOCKUP_OPTIONS, getFamilyDisplayName } from '../Smart/SmartScreenSections/SmartScreen.constants';
 import Screen from '../Screen';
 import { useBottomSpacing } from '../../navigation/tabBarLayout';
 import {
@@ -47,9 +47,9 @@ export default function FamilyManagementScreen({ route, navigation }) {
   const bottomSpacing = useBottomSpacing();
   const activeNetworkMode = normalizeNetworkMode(route?.params?.selectedOption, networkMode);
   const isLan = activeNetworkMode === 'LAN';
-  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
-    ? MOCKUP_OPTIONS.MOCKUP_1
-    : MOCKUP_OPTIONS.MOCKUP_2;
+  const selectedMockup = route?.params?.selectedMockup === MOCKUP_OPTIONS.MOCKUP_2
+    ? MOCKUP_OPTIONS.MOCKUP_2
+    : MOCKUP_OPTIONS.MOCKUP_1;
   const familyResidenceId = route?.params?.selectedResidenceId || RESIDENCE_IDS[selectedMockup];
   const [familyInfo, setFamilyInfo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -101,7 +101,7 @@ export default function FamilyManagementScreen({ route, navigation }) {
   }, [loadFamilyInfo]);
 
   const members = getFamilyMembers(familyInfo);
-  const familyName = familyInfo?.family_name || '';
+  const familyName = familyInfo ? getFamilyDisplayName(familyInfo.family_name, familyResidenceId) : '';
   const isCurrentUserAdmin = String(resolveCurrentUserAuthRole(familyInfo, currentAccountId)).toLowerCase() === 'admin';
   const canTransferAdmin = !isLan && isCurrentUserAdmin;
   const canRemoveMembers = !isLan && isCurrentUserAdmin;
@@ -402,7 +402,7 @@ export default function FamilyManagementScreen({ route, navigation }) {
           </TouchableOpacity>
           <View style={styles.headerTextBlock}>
             <Text style={styles.title}>Family Management</Text>
-            <Text style={styles.subtitle}>{familyInfo?.family_name || `${activeNetworkMode} connection`}</Text>
+            <Text style={styles.subtitle}>{familyName || `${activeNetworkMode} connection`}</Text>
           </View>
         </View>
 

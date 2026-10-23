@@ -9,9 +9,9 @@ const BACKEND_CONTROL_URL = 'https://one-development.soniciot.com/control_device
 
 export default function Intercom({ route }) {
   const params = route?.params || {};
-  const selectedMockup = params.selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
-    ? MOCKUP_OPTIONS.MOCKUP_1
-    : MOCKUP_OPTIONS.MOCKUP_2;
+  const selectedMockup = params.selectedMockup === MOCKUP_OPTIONS.MOCKUP_2
+    ? MOCKUP_OPTIONS.MOCKUP_2
+    : MOCKUP_OPTIONS.MOCKUP_1;
   const fallbackConfig = getIntercomConfigByMockup(selectedMockup);
   const residenceId = selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
     ? 'r45844047053e43d78fe5272c5badbd3a'

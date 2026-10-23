@@ -12,6 +12,10 @@ import CallbackServer from '../components/Services/Server';
 import {
   MOCKUP_OPTIONS,
   SMARTSCREEN_RESIDENCE_IDS,
+  DEFAULT_MOCKUP,
+  DEFAULT_RESIDENCE_ID,
+  CLIENT_RESIDENCE_NAME,
+  getFamilyDisplayName,
   getDeviceCategoriesByResidenceId,
 } from '../components/Smart/SmartScreenSections/SmartScreen.constants';
 import { controlDevice, deviceStatus } from '../components/Smart/SmartScreenSections/api';
@@ -29,26 +33,36 @@ const WAN_FAMILY_URL = 'https://one-development.soniciot.com/get-family-details/
 
 // SIP credential API constants
 const SIP_REQUEST_ID = 'c45e846ca23ab42c9ae469d988ae32a96';
-const SIP_DEFAULT_RESIDENCE_ID = SMARTSCREEN_RESIDENCE_IDS.MOCKUP_2;
+const SIP_DEFAULT_RESIDENCE_ID = DEFAULT_RESIDENCE_ID;
 const MOCKUP_RESIDENCE_IDS = {
   [MOCKUP_OPTIONS.MOCKUP_1]: SMARTSCREEN_RESIDENCE_IDS.MOCKUP_1,
   [MOCKUP_OPTIONS.MOCKUP_2]: SMARTSCREEN_RESIDENCE_IDS.MOCKUP_2,
 };
 
-function resolveResidenceId(selectedMockup = MOCKUP_OPTIONS.MOCKUP_2) {
+function resolveResidenceId(selectedMockup = DEFAULT_MOCKUP) {
   return MOCKUP_RESIDENCE_IDS[selectedMockup] || SIP_DEFAULT_RESIDENCE_ID;
 }
 
 function resolveMockupByResidenceId(residenceId) {
-  if (residenceId === MOCKUP_RESIDENCE_IDS[MOCKUP_OPTIONS.MOCKUP_1]) return MOCKUP_OPTIONS.MOCKUP_1;
-  return MOCKUP_OPTIONS.MOCKUP_2;
+  if (residenceId === MOCKUP_RESIDENCE_IDS[MOCKUP_OPTIONS.MOCKUP_2]) return MOCKUP_OPTIONS.MOCKUP_2;
+  return DEFAULT_MOCKUP;
+}
+
+// Client build: only the Laguna ONE Mockup residence is shown, under its client-facing name.
+function toClientFamilyOptions(families = []) {
+  return families
+    .filter((family) => family?.residence_id)
+    .map((family) => ({
+      ...family,
+      family_name: getFamilyDisplayName(family.family_name, family.residence_id),
+    }));
 }
 
 function buildFallbackFamilyOptions() {
   return [
     {
-      family_name: 'Mockup Panel 1',
-      residence_id: MOCKUP_RESIDENCE_IDS[MOCKUP_OPTIONS.MOCKUP_1],
+      family_name: CLIENT_RESIDENCE_NAME,
+      residence_id: DEFAULT_RESIDENCE_ID,
       installed: true,
       online: false,
     },
@@ -205,13 +219,13 @@ export default function SmartScreen({ navigation }) {
 
   // Initialise from the mode determined at login (LAN or WAN).
   const [selectedOption, setSelectedOption] = useState(networkMode || 'WAN');
-  const [selectedMockup, setSelectedMockup] = useState(MOCKUP_OPTIONS.MOCKUP_2);
-  const [selectedResidenceId, setSelectedResidenceId] = useState(MOCKUP_RESIDENCE_IDS[MOCKUP_OPTIONS.MOCKUP_2]);
+  const [selectedMockup, setSelectedMockup] = useState(DEFAULT_MOCKUP);
+  const [selectedResidenceId, setSelectedResidenceId] = useState(DEFAULT_RESIDENCE_ID);
   const [familyOptions, setFamilyOptions] = useState(buildFallbackFamilyOptions);
   const [familyListLoading, setFamilyListLoading] = useState(false);
   const [selectedFamilyOnline, setSelectedFamilyOnline] = useState(null);
   const activeResidenceId = selectedResidenceId || resolveResidenceId(selectedMockup);
-  const [deviceCategories, setDeviceCategories] = useState(() => getDeviceCategoriesByResidenceId(MOCKUP_RESIDENCE_IDS[MOCKUP_OPTIONS.MOCKUP_2]));
+  const [deviceCategories, setDeviceCategories] = useState(() => getDeviceCategoriesByResidenceId(DEFAULT_RESIDENCE_ID));
   const [activeTab, setActiveTab] = useState('All Devices');
   const scrollY = useRef(new Animated.Value(0)).current;
   const colors = useColors();
@@ -327,13 +341,13 @@ export default function SmartScreen({ navigation }) {
         }
         if (!mounted) return;
 
-        const nextFamilyOptions = payload.result.filter((family) => family?.residence_id);
+        const nextFamilyOptions = toClientFamilyOptions(payload.result);
         if (nextFamilyOptions.length === 0) return;
 
         setFamilyOptions(nextFamilyOptions);
         const hasCurrentSelection = nextFamilyOptions.some((family) => family.residence_id === selectedResidenceIdRef.current);
         if (!hasCurrentSelection) {
-          const preferredFamily = nextFamilyOptions.find((family) => family.residence_id === MOCKUP_RESIDENCE_IDS[MOCKUP_OPTIONS.MOCKUP_2]) || nextFamilyOptions[0];
+          const preferredFamily = nextFamilyOptions.find((family) => family.residence_id === DEFAULT_RESIDENCE_ID) || nextFamilyOptions[0];
           setSelectedResidenceId(preferredFamily.residence_id);
           setSelectedMockup(resolveMockupByResidenceId(preferredFamily.residence_id));
           setSelectedFamilyOnline(typeof preferredFamily.online === 'boolean' ? preferredFamily.online : null);

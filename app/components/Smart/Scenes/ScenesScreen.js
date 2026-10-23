@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomSpacing } from '../../../navigation/tabBarLayout';
 import { useAuth } from '../../../context/AuthContext';
 import Screen from '../../Screen';
-import { MOCKUP_OPTIONS } from '../SmartScreenSections/SmartScreen.constants';
+import { MOCKUP_OPTIONS, CLIENT_RESIDENCE_NAME } from '../SmartScreenSections/SmartScreen.constants';
 import {
   buildSceneInfoRequest,
   buildCreateSceneRequest,
@@ -87,9 +87,9 @@ const getSceneName = (scene, index) => {
 export default function ScenesScreen({ route, navigation }) {
   const params = route?.params || {};
   const selectedOption = String(params.selectedOption || 'WAN').toUpperCase() === 'LAN' ? 'LAN' : 'WAN';
-  const selectedMockup = params.selectedMockup === MOCKUP_OPTIONS.MOCKUP_1
-    ? MOCKUP_OPTIONS.MOCKUP_1
-    : MOCKUP_OPTIONS.MOCKUP_2;
+  const selectedMockup = params.selectedMockup === MOCKUP_OPTIONS.MOCKUP_2
+    ? MOCKUP_OPTIONS.MOCKUP_2
+    : MOCKUP_OPTIONS.MOCKUP_1;
   const { getActiveLanToken, getActiveWanToken } = useAuth();
   const insets = useSafeAreaInsets();
   const bottomSpacing = useBottomSpacing();
@@ -909,7 +909,7 @@ export default function ScenesScreen({ route, navigation }) {
           </TouchableOpacity>
           <View style={styles.headerTextBlock}>
             <Text style={styles.title}>Scenes</Text>
-            <Text style={styles.subtitle}>{selectedOption} - {selectedMockup === MOCKUP_OPTIONS.MOCKUP_1 ? 'Mockup 1' : 'Mockup 2'}</Text>
+            <Text style={styles.subtitle}>{selectedOption} - {selectedMockup === MOCKUP_OPTIONS.MOCKUP_1 ? CLIENT_RESIDENCE_NAME : 'Mockup 2'}</Text>
           </View>
           {selectionMode ? (
             <TouchableOpacity

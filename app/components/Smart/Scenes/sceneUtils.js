@@ -684,7 +684,7 @@ export const getCreateSceneError = (payload, fallback = 'Unable to create scene.
   return `${message}${resultCode}`;
 };
 
-export const lookupDeviceNameById = (deviceId, selectedMockup = MOCKUP_OPTIONS.MOCKUP_2) => {
+export const lookupDeviceNameById = (deviceId, selectedMockup = MOCKUP_OPTIONS.MOCKUP_1) => {
   const id = normalizeText(deviceId).toLowerCase();
   if (!id) return '';
 
@@ -717,7 +717,7 @@ export const lookupDeviceNameById = (deviceId, selectedMockup = MOCKUP_OPTIONS.M
   return '';
 };
 
-export const resolveSceneUserDetails = (detail = {}, selectedMockup = MOCKUP_OPTIONS.MOCKUP_2) => {
+export const resolveSceneUserDetails = (detail = {}, selectedMockup = MOCKUP_OPTIONS.MOCKUP_1) => {
   const name = normalizeText(detail?.name || detail?.scene_name || detail?.title || detail?.sceneName) || 'Scene';
   const autoValue = detail?.auto ?? detail?.is_auto ?? detail?.automation ?? detail?.mode;
   const isAuto = autoValue === true || autoValue === 'true' || autoValue === 'auto' || autoValue === 'AUTO' || autoValue === 1 || autoValue === '1';

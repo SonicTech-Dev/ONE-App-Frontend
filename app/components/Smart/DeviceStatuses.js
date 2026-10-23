@@ -15,7 +15,7 @@ const DeviceStatuses = () => {
   const bottomSpacing = useBottomSpacing();
   const {
     selectedOption = 'LAN',
-    selectedMockup = MOCKUP_OPTIONS.MOCKUP_2,
+    selectedMockup = MOCKUP_OPTIONS.MOCKUP_1,
     selectedResidenceId,
   } = route.params || {};
 

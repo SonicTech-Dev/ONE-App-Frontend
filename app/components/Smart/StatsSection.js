@@ -6,7 +6,7 @@ import { ActivityIndicator, Modal, ScrollView, TouchableOpacity, View, Text } fr
 import OnlineStatus from './OnlineStatus';
 import { useNavigation } from '@react-navigation/native';
 import styles from './SmartScreenSections/SmartScreen.styles';
-import { MOCKUP_OPTIONS, getIntercomConfigByMockup } from './SmartScreenSections/SmartScreen.constants';
+import { MOCKUP_OPTIONS } from './SmartScreenSections/SmartScreen.constants';
 
 const StatsSection = ({
   selectedOption,
@@ -26,7 +26,6 @@ const StatsSection = ({
   // Legacy: parent may have headers, but OnlineStatus now generates fresh ones per request.
   const lanAuthToken = lanHeaders?.Authorization ?? lanHeaders?.token ?? null;
   const navigation = useNavigation();
-  const intercomConfig = getIntercomConfigByMockup(selectedMockup);
   const [familyDropdownVisible, setFamilyDropdownVisible] = useState(false);
   const selectedFamily = familyOptions.find((family) => family?.residence_id === selectedResidenceId) || familyOptions[0];
   const selectedFamilyName = selectedFamily?.family_name || 'Select family';
@@ -35,10 +34,8 @@ const StatsSection = ({
     setFamilyDropdownVisible(false);
     if (onSelectFamily) {
       onSelectFamily(family);
-    } else if (family?.residence_id?.includes('45844047053')) {
-      setSelectedMockup(MOCKUP_OPTIONS.MOCKUP_1);
     } else {
-      setSelectedMockup(MOCKUP_OPTIONS.MOCKUP_2);
+      setSelectedMockup(MOCKUP_OPTIONS.MOCKUP_1);
     }
   };
 
@@ -111,27 +108,6 @@ const StatsSection = ({
             <MaterialIcons name="door-sliding" size={24} color="#6f4bd8" />
           </View>
           <Text style={styles.actionButtonLabel}>Locks</Text>
-        </TouchableOpacity>
-
-        {/* Intercom */}
-        <TouchableOpacity 
-          style={[styles.actionButtonWrapper, actionsDisabled ? styles.disabledActionButtonWrapper : null]} 
-          onPress={() => navigation.navigate('IntercomScreen', {
-            selectedOption,
-            selectedMockup,
-            selectedResidenceId,
-            deviceId: intercomConfig.deviceId,
-            lanRtspUrl: intercomConfig.lanRtspUrl,
-            wanRtspUrl: intercomConfig.wanRtspUrl,
-            LAN_HEADERS: lanHeaders
-          })}
-          disabled={actionsDisabled}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.actionButtonIcon, { backgroundColor: '#efe6ff' }]}> 
-            <MaterialIcons name="sensor-door" size={24} color="#6f4bd8" />
-          </View>
-          <Text style={styles.actionButtonLabel}>Intercom</Text>
         </TouchableOpacity>
 
         {/* IP Camera */}

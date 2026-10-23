@@ -5,7 +5,6 @@ import ContactsScreen from "../../screens/ContactsScreen";
 import SmartLockScreen from "../../components/Smart/SmartLock/SmartLockScreen";
 import SL50LockScreen from "../../components/Smart/SmartLock/SL50Lock";
 import F2Lock from "../../components/Smart/SmartLock/F2Lock";
-import IntercomScreen from "../../components/Smart/Intercom/Intercom"
 import DeviceStatuses from "../../components/Smart/DeviceStatuses";
 import IPCamera from "../../components/Smart/IPCameras/IPCamera";
 import ScenesScreen from "../../components/Smart/Scenes/ScenesScreen";
@@ -51,13 +50,6 @@ const SmartNavigator = () => {
       <Stack.Screen
         name="F2Lock"
         component={F2Lock}
-        options={{
-          headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name="IntercomScreen"
-        component={IntercomScreen}
         options={{
           headerShown: false,
         }}
