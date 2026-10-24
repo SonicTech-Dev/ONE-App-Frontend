@@ -368,11 +368,14 @@ export default function SmartScreen({ navigation }) {
 
     loadFamilyList();
     intervalId = setInterval(loadFamilyList, 10000);
+    // Refresh immediately when returning to this screen so renamed families show up right away.
+    const unsubscribeFocus = navigation?.addListener?.('focus', loadFamilyList);
     return () => {
       mounted = false;
       if (intervalId) clearInterval(intervalId);
+      if (unsubscribeFocus) unsubscribeFocus();
     };
-  }, [getActiveWanToken, handleAuthExpired, selectedOption]);
+  }, [getActiveWanToken, handleAuthExpired, selectedOption, navigation]);
 
   useEffect(() => {
     setDeviceCategories(getDeviceCategoriesByResidenceId(activeResidenceId));

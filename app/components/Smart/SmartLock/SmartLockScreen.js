@@ -63,14 +63,16 @@ export default function SmartLockScreen({ route, navigation }) {
         </View>
 
         <View style={styles.lockActionsWrap}>
-          <TouchableOpacity style={styles.card} activeOpacity={0.9} onPress={goToSL50}>
-            <Text style={styles.cardTitle}>SL50 SmartLock</Text>
-            <Text style={styles.cardDescription}>
-              Open SL50 lock controls and monitoring.
-            </Text>
-            <Text style={styles.cardAction}>Open SL50</Text>
-          </TouchableOpacity>
-
+          {/* SL50 is not installed in Laguna ONE Mockup (mockup1); only Mockup 2 has it. */}
+          {selectedMockup === 'mockup2' && (
+            <TouchableOpacity style={styles.card} activeOpacity={0.9} onPress={goToSL50}>
+              <Text style={styles.cardTitle}>SL50 SmartLock</Text>
+              <Text style={styles.cardDescription}>
+                Open SL50 lock controls and monitoring.
+              </Text>
+              <Text style={styles.cardAction}>Open SL50</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={styles.card} activeOpacity={0.9} onPress={goToF2}>
             <Text style={styles.cardTitle}>F2 SmartLock</Text>
             <Text style={styles.cardDescription}>
