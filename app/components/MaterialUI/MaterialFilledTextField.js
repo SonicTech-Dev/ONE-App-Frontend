@@ -2,7 +2,8 @@ import React, { useState, useRef } from 'react';
 import { View, TextInput, Text, StyleSheet, Animated, Keyboard, TouchableWithoutFeedback } from 'react-native';
 import useColors from '../../hooks/useColors';
 
-const MaterialFilledTextField = ({ label, value, onChangeText,maxLength,multiline=false,disabled,backgroundColor='#F5F5F5',required,  }) => {
+const MaterialFilledTextField = ({ label, value, onChangeText,maxLength,multiline=false,disabled,backgroundColor='#F5F5F5',required,
+  secureTextEntry=false, IconComponent=null, keyboardType, autoCapitalize, autoCorrect, }) => {
   const colors = useColors();
   const [isFocused, setIsFocused] = useState(false);
   const animatedIsFocused = useRef(new Animated.Value(value === '' ? 0 : 1)).current;
@@ -107,7 +108,7 @@ const MaterialFilledTextField = ({ label, value, onChangeText,maxLength,multilin
         ]}>
       <Animated.Text style={labelStyle}>{label}{required?'*':null}</Animated.Text>
         <TextInput
-          style={[styles.input, { paddingTop: inputPadding }]}
+          style={[styles.input, { paddingTop: inputPadding }, IconComponent ? styles.inputWithIcon : null]}
           value={value}
           onChangeText={handleTextChange}
           onFocus={handleFocus}
@@ -116,7 +117,13 @@ const MaterialFilledTextField = ({ label, value, onChangeText,maxLength,multilin
           multiline={multiline}
           editable={!disabled}
           selectTextOnFocus={!disabled}
+          secureTextEntry={secureTextEntry}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={autoCorrect}
         />
+        {/* Trailing control, e.g. the show/hide password eye */}
+        {IconComponent ? <View style={styles.iconSlot}>{IconComponent}</View> : null}
         </View>
         <Animated.View style={lineStyle} />
       </View>
@@ -151,6 +158,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 16,
     color: '#212121',
+  },
+  inputWithIcon: {
+    paddingRight: 52,
+  },
+  iconSlot: {
+    position: 'absolute',
+    right: 4,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
   label: {
     position: 'absolute',
