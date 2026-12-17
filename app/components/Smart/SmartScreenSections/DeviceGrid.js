@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 
 import DeviceTile from '../DeviceTile';
+import ConnectedServicesSection from '../ConnectedServices/ConnectedServicesSection';
 import { useBottomSpacing } from '../../../navigation/tabBarLayout';
 import styles from './SmartScreen.styles';
 
@@ -24,6 +25,9 @@ export default function DeviceGrid({
       scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
     >
+      {/* Alexa / Sonos hand-off cards: external apps, so they stay usable even when the family is offline */}
+      {activeTab === 'All Devices' && <ConnectedServicesSection />}
+
       {/* Device Tiles */}
       {filteredDevices
         .reduce((result, device, index) => {

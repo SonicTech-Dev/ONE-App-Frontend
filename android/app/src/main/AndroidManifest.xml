@@ -21,6 +21,13 @@
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Android 11+ package visibility: lets the Smart screen detect and launch these apps. -->
+    <queries>
+      <package android:name="com.amazon.dee.app" />
+      <package android:name="com.sonos.acr2" />
+      <package android:name="com.sonos.acr" />
+    </queries>
+
     <application
       android:name=".MainApplication"
       android:label="@string/app_name"
