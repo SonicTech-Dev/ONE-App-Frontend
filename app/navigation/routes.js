@@ -10,6 +10,7 @@ export default Object.freeze({
   CONTACTS: 'ContactsScreen',
   ACCOUNTDETAILS: 'AccountDetailsScreen',
   FAMILYMANAGEMENT: 'FamilyManagementScreen',
+  SONOS: 'SonosScreen',
 
   SERVICESSCREEN: 'ServicesScreen',
 });

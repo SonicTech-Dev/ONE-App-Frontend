@@ -67,6 +67,8 @@
 	<string>$(PRODUCT_NAME) needs access to your camera for video calls and QR scanning.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>$(PRODUCT_NAME) needs access to your microphone for intercom calls.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>$(PRODUCT_NAME) connects to devices on your home network, such as your smart home gateway and Sonos speakers, so you can control them.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>$(PRODUCT_NAME) needs access to contacts.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

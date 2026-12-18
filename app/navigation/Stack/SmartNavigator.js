@@ -11,6 +11,7 @@ import ScenesScreen from "../../components/Smart/Scenes/ScenesScreen";
 import ClimateScreen from "../../components/Smart/Climate/ClimateScreen";
 import AccountDetailsScreen from "../../components/Account/AccountDetailsScreen";
 import FamilyManagementScreen from "../../components/Account/FamilyManagementScreen";
+import SonosScreen from "../../components/Smart/Sonos/SonosScreen";
 const Stack = createStackNavigator();
 
 const SmartNavigator = () => {
@@ -92,6 +93,13 @@ const SmartNavigator = () => {
       <Stack.Screen
         name="FamilyManagementScreen"
         component={FamilyManagementScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="SonosScreen"
+        component={SonosScreen}
         options={{
           headerShown: false,
         }}

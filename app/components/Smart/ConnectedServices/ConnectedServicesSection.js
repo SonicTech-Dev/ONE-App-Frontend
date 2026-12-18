@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useNavigation } from '@react-navigation/native';
 
 import { EXTERNAL_APPS, isExternalAppInstalled, openExternalApp } from './externalApps';
 
@@ -26,7 +27,9 @@ const SERVICES = [
   {
     app: EXTERNAL_APPS.sonos,
     title: 'Sonos',
-    subtitle: 'Speakers & multi-room audio',
+    subtitle: 'Play, group & control rooms',
+    // Controlled inside the ONE app over the home network (see components/Smart/Sonos).
+    screen: 'SonosScreen',
     gradient: ['#0d0d0f', '#1f1f24', '#34343b'],
     accent: '#f2e6cf',
     glyph: 'sonos',
@@ -49,7 +52,8 @@ const SonosGlyph = ({ accent }) => (
 );
 
 const ServiceCard = ({ service }) => {
-  const { app, title, subtitle, gradient, accent, glyph } = service;
+  const { app, title, subtitle, gradient, accent, glyph, screen } = service;
+  const navigation = useNavigation();
   const scale = useRef(new Animated.Value(1)).current;
   const [installed, setInstalled] = useState(null); // null = still checking
   const [opening, setOpening] = useState(false);
@@ -59,6 +63,8 @@ const ServiceCard = ({ service }) => {
   }, [app]);
 
   useEffect(() => {
+    // In-app services don't depend on the external app being installed.
+    if (screen) return undefined;
     refreshInstalled();
     // Re-check when the user comes back, e.g. after installing the app from the store.
     const sub = AppState.addEventListener('change', (state) => {
@@ -72,6 +78,10 @@ const ServiceCard = ({ service }) => {
   };
 
   const handlePress = async () => {
+    if (screen) {
+      navigation.navigate(screen);
+      return;
+    }
     if (opening) return;
     setOpening(true);
     const result = await openExternalApp(app);
@@ -81,9 +91,10 @@ const ServiceCard = ({ service }) => {
     }
   };
 
-  const ctaLabel = installed === false ? 'Get the app' : `Open ${title}`;
-  const ctaIcon = installed === false ? 'download' : 'arrow-top-right';
-  const statusLabel = installed === null ? 'Checking…' : installed ? 'Installed' : 'Not installed';
+  const ctaLabel = screen ? 'Control' : installed === false ? 'Get the app' : `Open ${title}`;
+  const ctaIcon = screen ? 'chevron-right' : installed === false ? 'download' : 'arrow-top-right';
+  const statusLabel = screen ? 'In-app' : installed === null ? 'Checking…' : installed ? 'Installed' : 'Not installed';
+  const statusColor = screen || installed ? '#4ade80' : installed === false ? '#fbbf24' : '#9ca3af';
 
   return (
     <Animated.View style={[styles.cardShadow, { shadowColor: gradient[1], transform: [{ scale }] }]}>
@@ -92,8 +103,10 @@ const ServiceCard = ({ service }) => {
         onPressIn={() => animateTo(0.96)}
         onPressOut={() => animateTo(1)}
         accessibilityRole="button"
-        accessibilityLabel={installed === false ? `Get the ${app.name} app` : `Open the ${app.name} app`}
-        accessibilityHint="Leaves the ONE app"
+        accessibilityLabel={
+          screen ? `Control ${title}` : installed === false ? `Get the ${app.name} app` : `Open the ${app.name} app`
+        }
+        accessibilityHint={screen ? `Opens ${title} controls` : 'Leaves the ONE app'}
       >
         <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
           {/* soft light bloom in the corner */}
@@ -102,12 +115,7 @@ const ServiceCard = ({ service }) => {
           <View style={styles.cardTop}>
             {glyph === 'alexa' ? <AlexaGlyph accent={accent} /> : <SonosGlyph accent={accent} />}
             <View style={styles.statusChip}>
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: installed ? '#4ade80' : installed === false ? '#fbbf24' : '#9ca3af' },
-                ]}
-              />
+              <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
               <Text style={styles.statusText}>{statusLabel}</Text>
             </View>
           </View>
