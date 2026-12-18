@@ -52,7 +52,7 @@ function SearchingState({ stage, progress }) {
   );
 }
 
-function EmptyState({ problem, onRetry, onAddSpeaker, onOpenApp }) {
+function EmptyState({ problem, removedCount, onRetry, onAddSpeaker, onRestore, onOpenApp }) {
   const noWifi = problem?.kind === 'no-wifi';
   return (
     <View style={styles.stateCard}>
@@ -65,7 +65,9 @@ function EmptyState({ problem, onRetry, onAddSpeaker, onOpenApp }) {
           ? problem.message
           : noWifi
             ? 'Sonos is controlled over your home network. Connect this phone to the same Wi-Fi as your speakers, then search again.'
-            : 'Make sure this phone is on the same Wi-Fi as your Sonos system and the speakers are switched on.'}
+            : removedCount > 0
+              ? 'Speakers you removed are hidden from search. Add one by IP, or show them again to bring them back.'
+              : 'Make sure this phone is on the same Wi-Fi as your Sonos system and the speakers are switched on.'}
       </Text>
       <TouchableOpacity style={styles.primaryButton} onPress={onRetry} accessibilityRole="button">
         <MaterialCommunityIcons name="refresh" size={18} color="#ffffff" />
@@ -75,6 +77,14 @@ function EmptyState({ problem, onRetry, onAddSpeaker, onOpenApp }) {
         <MaterialCommunityIcons name="ip-network" size={18} color={SONOS_COLORS.primary} />
         <Text style={styles.secondaryButtonText}>Add speaker by IP</Text>
       </TouchableOpacity>
+      {removedCount > 0 ? (
+        <TouchableOpacity style={styles.linkButton} onPress={onRestore} accessibilityRole="button">
+          <Text style={styles.linkText}>
+            {`Show ${removedCount} removed ${removedCount === 1 ? 'speaker' : 'speakers'} again`}
+          </Text>
+          <MaterialCommunityIcons name="eye-outline" size={14} color={SONOS_COLORS.primary} />
+        </TouchableOpacity>
+      ) : null}
       <TouchableOpacity style={styles.linkButton} onPress={onOpenApp} accessibilityRole="button">
         <Text style={styles.linkText}>Open the Sonos app instead</Text>
         <MaterialCommunityIcons name="arrow-top-right" size={14} color={SONOS_COLORS.primary} />
@@ -132,7 +142,7 @@ export default function SonosScreen({ navigation }) {
             <Text style={styles.title}>Sonos</Text>
             <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text>
           </View>
-          <HeaderButton icon="plus" label="Add speaker by IP" onPress={() => setAddSheetOpen(true)} />
+          <HeaderButton icon="cog-outline" label="Manage speakers" onPress={() => setAddSheetOpen(true)} />
           <View style={styles.headerGap} />
           <HeaderButton icon="arrow-top-right" label="Open the Sonos app" onPress={openSonosApp} />
         </View>
@@ -142,8 +152,10 @@ export default function SonosScreen({ navigation }) {
         {phase === 'empty' ? (
           <EmptyState
             problem={sonos.problem}
+            removedCount={sonos.removedCount}
             onRetry={sonos.discover}
             onAddSpeaker={() => setAddSheetOpen(true)}
+            onRestore={sonos.restoreRemoved}
             onOpenApp={openSonosApp}
           />
         ) : null}
@@ -228,6 +240,7 @@ export default function SonosScreen({ navigation }) {
         savedHosts={sonos.manualHosts}
         groups={sonos.groups}
         onRemove={sonos.removeSpeaker}
+        onRemoveAll={sonos.removeAllSpeakers}
       />
     </Screen>
   );

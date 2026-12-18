@@ -31,10 +31,13 @@ import {
   discoverSonos,
   displayHost,
   forgetHost,
+  getIgnoredHosts,
   getManualHosts,
   getSavedHosts,
   isPrivateIpv4,
   normalizeHost,
+  removeSpeakers,
+  restoreRemovedSpeakers,
   scanForSonos,
 } from '../app/components/Smart/Sonos/sonosDiscovery';
 
@@ -482,9 +485,26 @@ describe('sonosDiscovery', () => {
     expect(await getManualHosts()).toEqual(['192.168.1.40:1400']);
     expect(await getSavedHosts()).toEqual(['192.168.1.40:1400', '192.168.1.20:1400']);
 
-    // Removing the address the current system came through forgets that system too.
-    await forgetHost('192.168.1.40:1400', { forgetHousehold: true });
+    // Removing the connected system hides it from saved hosts and from the scan.
+    await removeSpeakers(['192.168.1.40:1400', '192.168.1.20:1400']);
+    expect(await getManualHosts()).toEqual([]);
     expect(await getSavedHosts()).toEqual([]);
+    expect(await getIgnoredHosts()).toEqual(['192.168.1.40:1400', '192.168.1.20:1400']);
+    // The scan skips removed speakers: .40 answers but .41 (forgotten, not removed) is found.
+    const found = await scanForSonos('192.168.1.7', { exclude: await getIgnoredHosts(), concurrency: 1, timeoutMs: 50 });
+    expect(found.host).toBe('192.168.1.41:1400');
+
+    // Adding it back by IP un-hides it.
+    await addSpeakerByAddress('192.168.1.40');
+    expect(await getIgnoredHosts()).toEqual(['192.168.1.20:1400']);
+    expect(await getSavedHosts()).toEqual(['192.168.1.40:1400']);
+
+    // Remove all forgets every saved address; restore clears the hidden list.
+    await removeSpeakers([], { all: true });
+    expect(await getSavedHosts()).toEqual([]);
+    expect(await getIgnoredHosts()).toEqual(['192.168.1.40:1400', '192.168.1.20:1400']);
+    await restoreRemovedSpeakers();
+    expect(await getIgnoredHosts()).toEqual([]);
 
     expect(displayHost('192.168.1.40:1400')).toBe('192.168.1.40');
     expect(displayHost('192.168.1.40:1401')).toBe('192.168.1.40:1401');

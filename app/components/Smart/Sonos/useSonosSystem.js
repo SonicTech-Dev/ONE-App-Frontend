@@ -4,7 +4,8 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import * as sonos from './sonosApi';
 import {
-  addSpeakerByAddress, discoverSonos, displayHost, forgetHost, getManualHosts, rememberHosts,
+  addSpeakerByAddress, discoverSonos, displayHost, forgetHost, getIgnoredHosts, getManualHosts,
+  rememberHosts, removeSpeakers, restoreRemovedSpeakers,
 } from './sonosDiscovery';
 
 const POLL_MS = 2500;
@@ -65,6 +66,7 @@ export default function useSonosSystem() {
   const [queue, setQueue] = useState({ key: null, items: [], total: 0, loading: false, loaded: false, error: null });
   const [notice, setNotice] = useState(null);
   const [manualHosts, setManualHosts] = useState([]);
+  const [removedCount, setRemovedCount] = useState(0);
 
   const mountedRef = useRef(true);
   const phaseRef = useRef(phase);
@@ -757,9 +759,31 @@ export default function useSonosSystem() {
   /* ---------------------------------------------------------------- misc */
 
   const refreshManualHosts = useCallback(async () => {
-    const list = await getManualHosts();
-    if (mountedRef.current) setManualHosts(list);
+    const [list, ignored] = await Promise.all([getManualHosts(), getIgnoredHosts()]);
+    if (!mountedRef.current) return;
+    setManualHosts(list);
+    setRemovedCount(ignored.length);
   }, []);
+
+  /** Drops the connected system from the screen and shows the empty state. */
+  const clearSystem = () => {
+    discoverAbortRef.current?.abort();
+    groupsRef.current = [];
+    selectedKeyRef.current = null;
+    initialPickDoneRef.current = false;
+    userPickedRef.current = false;
+    setGroups([]);
+    setSelectedKey(null);
+    setStatuses({});
+    setDetail(null);
+    setFavorites({ items: [], total: 0, loading: false, loaded: false, error: null });
+    setQueue({ key: null, items: [], total: 0, loading: false, loaded: false, error: null });
+    setProblem(null);
+    phaseRef.current = 'empty';
+    setPhase('empty');
+  };
+
+  const currentHosts = () => groupsRef.current.flatMap((g) => g.members.map((m) => m.host));
 
   useEffect(() => {
     refreshManualHosts();
@@ -771,14 +795,39 @@ export default function useSonosSystem() {
     discover();
   }, [discover, refreshManualHosts]);
 
-  /** Forgets an address added by hand; if the current system was reached through it, searches again. */
+  /**
+   * Removes an address added by hand. If it belongs to the connected system, that whole
+   * system is removed and hidden from automatic search (it would otherwise come straight back).
+   */
   const removeSpeaker = useCallback(async (host) => {
-    const inUse = groupsRef.current.some((g) => g.members.some((m) => m.host === host));
-    await forgetHost(host, { forgetHousehold: inUse });
+    const hosts = currentHosts();
+    const inUse = hosts.includes(host);
+    if (inUse) {
+      await removeSpeakers([host, ...hosts]);
+      clearSystem();
+    } else {
+      await forgetHost(host);
+    }
     await refreshManualHosts();
     showNotice(`Removed ${displayHost(host)}`, 'success');
-    if (inUse) discover();
-  }, [discover, refreshManualHosts, showNotice]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshManualHosts, showNotice]);
+
+  /** Removes every speaker from the app and hides them from automatic search. */
+  const removeAllSpeakers = useCallback(async () => {
+    await removeSpeakers(currentHosts(), { all: true });
+    clearSystem();
+    await refreshManualHosts();
+    showNotice('All speakers removed', 'success');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshManualHosts, showNotice]);
+
+  /** Lets automatic search find removed speakers again, then searches. */
+  const restoreRemoved = useCallback(async () => {
+    await restoreRemovedSpeakers();
+    await refreshManualHosts();
+    discover();
+  }, [discover, refreshManualHosts]);
 
   const refreshAll = useCallback(async () => {
     if (phaseRef.current !== 'ready') {
@@ -828,6 +877,9 @@ export default function useSonosSystem() {
     applyGroupMembers,
     addSpeaker,
     manualHosts,
+    removedCount,
     removeSpeaker,
+    removeAllSpeakers,
+    restoreRemoved,
   };
 }

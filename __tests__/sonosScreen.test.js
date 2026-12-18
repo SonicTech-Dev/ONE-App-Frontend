@@ -327,10 +327,14 @@ it('opens on the first room when nothing is playing and lets the user switch roo
   }
 });
 
-it('lists speakers added by IP and removes them', async () => {
+it('removes speakers so they stay gone, and can show them again', async () => {
   await AsyncStorage.setItem('@one/sonos/manualHosts', JSON.stringify(['192.168.1.40:1400']));
   await AsyncStorage.setItem('@one/sonos/knownHosts', JSON.stringify(['192.168.1.40:1400', '192.168.1.20:1400']));
   const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const confirm = async (buttonText) => {
+    const button = alertSpy.mock.calls[alertSpy.mock.calls.length - 1][2].find((b) => b.text === buttonText);
+    await act(async () => { await button.onPress(); });
+  };
   let tree;
   await act(async () => {
     tree = renderer.create(
@@ -342,24 +346,44 @@ it('lists speakers added by IP and removes them', async () => {
   const root = tree.root;
   try {
     await waitFor(() => allText(root).includes('3 rooms · Home Wi-Fi'));
-    await press(root, 'Add speaker by IP');
-    await waitFor(() => allText(root).includes('Added by you'));
-    expect(allText(root)).toContain('192.168.1.40');
+    await press(root, 'Manage speakers');
+    await waitFor(() => allText(root).includes('Added by you') && allText(root).includes('Connected rooms'));
+    expect(allText(root)).toEqual(expect.arrayContaining(['192.168.1.40', 'Living Room', 'Kitchen', 'Bedroom']));
 
+    // Removing the address of the connected system removes the whole system...
     await press(root, 'Remove 192.168.1.40');
-    expect(alertSpy).toHaveBeenCalledWith(
+    expect(alertSpy).toHaveBeenLastCalledWith(
       'Remove 192.168.1.40?',
-      'The app will stop connecting through Bedroom and search your network again.',
+      'Bedroom, Kitchen and Living Room will be removed from the app and not found automatically. You can add them back by IP.',
       expect.any(Array),
     );
-    const removeButton = alertSpy.mock.calls[0][2].find((b) => b.text === 'Remove');
-    await act(async () => { await removeButton.onPress(); });
-
+    await confirm('Remove');
+    await waitFor(() => allText(root).includes('No Sonos speakers found'));
     expect(JSON.parse(await AsyncStorage.getItem('@one/sonos/manualHosts'))).toEqual([]);
-    await waitFor(() => allText(root).includes('Removed 192.168.1.40'));
-    await waitFor(() => !allText(root).includes('Added by you'));
-    // The system is still on the network, so the fresh search finds it again by scanning.
+
+    // ...and it stays gone when searching again, although the speakers still answer.
+    const searchAgain = root.findAll((n) => typeof n.props?.onPress === 'function'
+      && n.findAll((c) => c.type === Text && textOf(c) === 'Search again').length > 0)[0];
+    await act(async () => { searchAgain.props.onPress(); });
+    await waitFor(() => allText(root).includes('No Sonos speakers found'), 15000);
+    expect(allText(root)).toContain('Show 3 removed speakers again');
+
+    // Showing them again brings the system back.
+    const restore = root.findAll((n) => typeof n.props?.onPress === 'function'
+      && n.findAll((c) => c.type === Text && textOf(c) === 'Show 3 removed speakers again').length > 0)[0];
+    await act(async () => { restore.props.onPress(); });
     await waitFor(() => allText(root).includes('3 rooms · Home Wi-Fi'), 15000);
+
+    // Remove all clears everything.
+    await press(root, 'Manage speakers');
+    await waitFor(() => pressable(root, 'Remove all speakers'));
+    await press(root, 'Remove all speakers');
+    expect(alertSpy.mock.calls[alertSpy.mock.calls.length - 1][0]).toBe('Remove all speakers?');
+    await confirm('Remove all');
+    await waitFor(() => allText(root).includes('No Sonos speakers found'));
+    expect(JSON.parse(await AsyncStorage.getItem('@one/sonos/knownHosts'))).toEqual([]);
+    expect(JSON.parse(await AsyncStorage.getItem('@one/sonos/ignoredHosts')).sort())
+      .toEqual(['192.168.1.20:1400', '192.168.1.30:1400', '192.168.1.40:1400']);
   } finally {
     alertSpy.mockRestore();
     await act(async () => { tree.unmount(); });

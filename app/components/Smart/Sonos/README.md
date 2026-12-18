@@ -27,7 +27,10 @@ Rules that matter when changing it:
 - Same Wi-Fi/LAN as the speakers (the screen explains this when it can't find them).
 - iOS asks once for Local Network access (`NSLocalNetworkUsageDescription` in `Info.plist`).
 - If speakers sit on a different subnet/VLAN, use **+ → Add speaker by IP**; one speaker is enough.
-  Addresses added this way are listed in the same sheet under **Added by you**, each with a remove button.
+- **Manage speakers** (gear in the header) lists connected rooms and addresses added by IP, with
+  remove buttons and **Remove all speakers**. Removed speakers are hidden from automatic search
+  (`@one/sonos/ignoredHosts`), so they don't come straight back while still on the network;
+  adding one by IP, or **Show removed speakers again** on the empty screen, brings them back.
 
 ## Tests
 

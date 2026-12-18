@@ -6,48 +6,22 @@ import SonosSheet, { sheetStyles } from './SonosSheet';
 import { SONOS_COLORS } from '../sonosTheme';
 import { displayHost } from '../sonosDiscovery';
 
+const listNames = (unsorted) => {
+  const names = [...unsorted].sort((a, b) => a.localeCompare(b));
+  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+};
+
 /**
- * Connect to a speaker by IP when automatic search cannot see it (e.g. separate VLANs),
- * and remove addresses added earlier.
+ * "Manage speakers": the connected rooms, addresses added by hand, removing them, and
+ * connecting to a speaker by IP when automatic search cannot see it (e.g. separate VLANs).
  */
-export default function AddSpeakerSheet({ visible, onClose, onSubmit, savedHosts = [], groups = [], onRemove }) {
+export default function AddSpeakerSheet({
+  visible, onClose, onSubmit, savedHosts = [], groups = [], onRemove, onRemoveAll,
+}) {
   const [address, setAddress] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null);
-
-  const roomAt = (host) => {
-    for (const group of groups) {
-      const member = group.members.find((m) => m.host === host);
-      if (member) return member.name;
-    }
-    return null;
-  };
-
-  const confirmRemove = (host) => {
-    const room = roomAt(host);
-    Alert.alert(
-      `Remove ${displayHost(host)}?`,
-      room
-        ? `The app will stop connecting through ${room} and search your network again.`
-        : 'The app will stop trying this address.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            setRemoving(host);
-            try {
-              await onRemove?.(host);
-            } finally {
-              setRemoving(null);
-            }
-          },
-        },
-      ],
-    );
-  };
 
   useEffect(() => {
     if (visible) {
@@ -55,6 +29,45 @@ export default function AddSpeakerSheet({ visible, onClose, onSubmit, savedHosts
       setBusy(false);
     }
   }, [visible]);
+
+  const rooms = groups.flatMap((g) => g.members);
+  const roomAt = (host) => rooms.find((m) => m.host === host)?.name || null;
+
+  const runRemoval = async (key, action) => {
+    setRemoving(key);
+    try {
+      await action();
+    } catch (e) {
+      setError(e?.message || 'Could not remove that speaker.');
+    } finally {
+      setRemoving(null);
+    }
+  };
+
+  const confirmRemove = (host) => {
+    const room = roomAt(host);
+    Alert.alert(
+      `Remove ${displayHost(host)}?`,
+      room
+        ? `${listNames(rooms.map((m) => m.name))} will be removed from the app and not found automatically. You can add them back by IP.`
+        : 'The app will stop trying this address.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => runRemoval(host, () => onRemove?.(host)) },
+      ],
+    );
+  };
+
+  const confirmRemoveAll = () => {
+    Alert.alert(
+      'Remove all speakers?',
+      `${rooms.length ? `${listNames(rooms.map((m) => m.name))} will be removed from the app` : 'Every saved speaker will be removed'} and not found automatically. You can add them back by IP.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove all', style: 'destructive', onPress: () => runRemoval('*', () => onRemoveAll?.()) },
+      ],
+    );
+  };
 
   const submit = async () => {
     if (busy) return;
@@ -71,12 +84,14 @@ export default function AddSpeakerSheet({ visible, onClose, onSubmit, savedHosts
     }
   };
 
+  const canRemoveAll = rooms.length > 0 || savedHosts.length > 0;
+
   return (
     <SonosSheet
       visible={visible}
       onClose={onClose}
-      title="Add speaker by IP"
-      subtitle="Use this if your speakers are not found automatically. Any one speaker is enough — the rest of your system is added with it."
+      title="Manage speakers"
+      subtitle="Add a speaker by its IP address, or remove speakers from the app."
       footer={(
         <TouchableOpacity
           style={[sheetStyles.primaryButton, (!address.trim() || busy) && sheetStyles.disabled]}
@@ -88,7 +103,7 @@ export default function AddSpeakerSheet({ visible, onClose, onSubmit, savedHosts
         </TouchableOpacity>
       )}
     >
-      <Text style={sheetStyles.sectionLabel}>Speaker IP address</Text>
+      <Text style={sheetStyles.sectionLabel}>Add speaker by IP</Text>
       <View style={[styles.inputWrap, error && styles.inputError]}>
         <MaterialCommunityIcons name="ip-network" size={20} color="rgba(255,255,255,0.75)" />
         <TextInput
@@ -111,37 +126,65 @@ export default function AddSpeakerSheet({ visible, onClose, onSubmit, savedHosts
       </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       <Text style={styles.hint}>
-        You can find a speaker's IP address in the Sonos app (system information) or in your router's list of connected devices.
+        Use this if your speakers are not found automatically; any one speaker brings the rest of the system with it.
+        The IP address is in the Sonos app (system information) or your router's list of devices.
       </Text>
 
-      {savedHosts.length ? (
-        <View style={styles.saved}>
-          <Text style={sheetStyles.sectionLabel}>Added by you</Text>
-          {savedHosts.map((host) => {
-            const room = roomAt(host);
-            return (
-              <View key={host} style={styles.savedRow}>
-                <MaterialCommunityIcons name="speaker-wireless" size={20} color="rgba(255,255,255,0.8)" />
-                <View style={styles.savedText}>
-                  <Text style={styles.savedHost}>{displayHost(host)}</Text>
-                  <Text style={styles.savedRoom}>{room || 'Not connected'}</Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => confirmRemove(host)}
-                  disabled={!!removing}
-                  style={styles.removeButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove ${displayHost(host)}`}
-                  hitSlop={6}
-                >
-                  {removing === host
-                    ? <ActivityIndicator size="small" color="#ffffff" />
-                    : <MaterialCommunityIcons name="trash-can-outline" size={20} color="#ffd0ca" />}
-                </TouchableOpacity>
+      {rooms.length ? (
+        <View style={styles.section}>
+          <Text style={sheetStyles.sectionLabel}>Connected rooms</Text>
+          {rooms.map((room) => (
+            <View key={room.uuid} style={styles.row}>
+              <MaterialCommunityIcons name="speaker" size={20} color="rgba(255,255,255,0.8)" />
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{room.name}</Text>
+                <Text style={styles.rowSub}>{displayHost(room.host)}</Text>
               </View>
-            );
-          })}
+            </View>
+          ))}
         </View>
+      ) : null}
+
+      {savedHosts.length ? (
+        <View style={styles.section}>
+          <Text style={sheetStyles.sectionLabel}>Added by you</Text>
+          {savedHosts.map((host) => (
+            <View key={host} style={styles.row}>
+              <MaterialCommunityIcons name="speaker-wireless" size={20} color="rgba(255,255,255,0.8)" />
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{displayHost(host)}</Text>
+                <Text style={styles.rowSub}>{roomAt(host) || 'Not connected'}</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => confirmRemove(host)}
+                disabled={!!removing}
+                style={styles.removeButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${displayHost(host)}`}
+                hitSlop={6}
+              >
+                {removing === host
+                  ? <ActivityIndicator size="small" color="#ffffff" />
+                  : <MaterialCommunityIcons name="trash-can-outline" size={20} color="#ffd0ca" />}
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {canRemoveAll ? (
+        <TouchableOpacity
+          style={[styles.removeAll, !!removing && sheetStyles.disabled]}
+          onPress={confirmRemoveAll}
+          disabled={!!removing}
+          accessibilityRole="button"
+          accessibilityLabel="Remove all speakers"
+        >
+          {removing === '*'
+            ? <ActivityIndicator size="small" color="#ffd0ca" />
+            : <MaterialCommunityIcons name="trash-can-outline" size={18} color="#ffd0ca" />}
+          <Text style={styles.removeAllText}>Remove all speakers</Text>
+        </TouchableOpacity>
       ) : null}
     </SonosSheet>
   );
@@ -161,20 +204,21 @@ const styles = StyleSheet.create({
   inputError: { borderColor: '#ff8a80' },
   input: { flex: 1, color: '#ffffff', fontSize: 17, fontWeight: '700', marginLeft: 10, paddingVertical: 0 },
   errorText: { color: '#ffd0ca', fontSize: 13, fontWeight: '700', marginTop: 8 },
-  hint: { color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: '600', marginTop: 14, lineHeight: 18 },
-  saved: { marginTop: 18 },
-  savedRow: {
+  hint: { color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: '600', marginTop: 12, lineHeight: 18 },
+  section: { marginTop: 18 },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    minHeight: 52,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     marginBottom: 8,
     borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.08)',
   },
-  savedText: { flex: 1, marginLeft: 10 },
-  savedHost: { color: '#ffffff', fontSize: 15, fontWeight: '800' },
-  savedRoom: { color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: '600', marginTop: 2 },
+  rowText: { flex: 1, marginLeft: 10 },
+  rowTitle: { color: '#ffffff', fontSize: 15, fontWeight: '800' },
+  rowSub: { color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: '600', marginTop: 2 },
   removeButton: {
     width: 36,
     height: 36,
@@ -183,4 +227,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,138,128,0.16)',
   },
+  removeAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 48,
+    marginTop: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,138,128,0.5)',
+    backgroundColor: 'rgba(255,138,128,0.12)',
+  },
+  removeAllText: { color: '#ffd0ca', fontSize: 14, fontWeight: '800', marginLeft: 8 },
 });

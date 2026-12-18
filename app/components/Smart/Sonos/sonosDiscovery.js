@@ -16,6 +16,7 @@ import { SONOS_PORT, SonosError, getDeviceDescription, getZoneGroups } from './s
 
 const KNOWN_HOSTS_KEY = '@one/sonos/knownHosts';
 const MANUAL_HOSTS_KEY = '@one/sonos/manualHosts';
+const IGNORED_HOSTS_KEY = '@one/sonos/ignoredHosts';
 const MAX_KNOWN_HOSTS = 32;
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}$/;
@@ -81,17 +82,45 @@ export function getManualHosts() {
   return readList(MANUAL_HOSTS_KEY);
 }
 
-/**
- * Stops the app connecting to an address the user added. With `forgetHousehold` the
- * remembered addresses of the current system are dropped too, so the next search
- * starts fresh instead of reconnecting through them.
- */
-export async function forgetHost(host, { forgetHousehold = false } = {}) {
+/** Speakers the user removed: automatic search skips them until they are added back. */
+export function getIgnoredHosts() {
+  return readList(IGNORED_HOSTS_KEY);
+}
+
+/** Stops the app trying an address the user added that is not part of the connected system. */
+export async function forgetHost(host) {
   const target = normalizeHost(host);
   if (!target) return;
   const [manual, known] = await Promise.all([readList(MANUAL_HOSTS_KEY), readList(KNOWN_HOSTS_KEY)]);
   await writeList(MANUAL_HOSTS_KEY, manual.filter((h) => h !== target));
-  await writeList(KNOWN_HOSTS_KEY, forgetHousehold ? [] : known.filter((h) => h !== target));
+  await writeList(KNOWN_HOSTS_KEY, known.filter((h) => h !== target));
+}
+
+/**
+ * Removes speakers from the app: forgets their addresses and hides them from automatic
+ * search, so they do not come straight back while they are still on the network.
+ * With `all`, every saved address is forgotten as well.
+ */
+export async function removeSpeakers(hosts, { all = false } = {}) {
+  const targets = (hosts || []).map(normalizeHost).filter(Boolean);
+  const [manual, known, ignored] = await Promise.all([
+    readList(MANUAL_HOSTS_KEY), readList(KNOWN_HOSTS_KEY), readList(IGNORED_HOSTS_KEY),
+  ]);
+  const hidden = [...new Set([...targets, ...(all ? [...manual, ...known] : []), ...ignored])];
+  await writeList(IGNORED_HOSTS_KEY, hidden.slice(0, 256));
+  await writeList(MANUAL_HOSTS_KEY, all ? [] : manual.filter((h) => !targets.includes(h)));
+  await writeList(KNOWN_HOSTS_KEY, []);
+}
+
+/** Lets automatic search find removed speakers again. */
+export async function restoreRemovedSpeakers(hosts = null) {
+  if (!hosts) {
+    await writeList(IGNORED_HOSTS_KEY, []);
+    return;
+  }
+  const targets = hosts.map(normalizeHost).filter(Boolean);
+  const ignored = await readList(IGNORED_HOSTS_KEY);
+  await writeList(IGNORED_HOSTS_KEY, ignored.filter((h) => !targets.includes(h)));
 }
 
 /** "192.168.1.40:1400" -> "192.168.1.40"; other ports are kept. */
@@ -100,8 +129,10 @@ export function displayHost(host) {
 }
 
 export async function getSavedHosts() {
-  const [manual, known] = await Promise.all([readList(MANUAL_HOSTS_KEY), readList(KNOWN_HOSTS_KEY)]);
-  return [...new Set([...manual, ...known])];
+  const [manual, known, ignored] = await Promise.all([
+    readList(MANUAL_HOSTS_KEY), readList(KNOWN_HOSTS_KEY), readList(IGNORED_HOSTS_KEY),
+  ]);
+  return [...new Set([...manual, ...known])].filter((h) => !ignored.includes(h));
 }
 
 /** Resolves with the first truthy result of fn(item), or null when none succeed. */
@@ -171,8 +202,10 @@ export async function getLocalNetwork() {
 }
 
 /** Probes the /24 around `ip`; resolves with the first Sonos device description found. */
-export function scanForSonos(ip, { signal = null, onProgress = null, concurrency = 40, timeoutMs = 1500 } = {}) {
-  const candidates = buildScanList(ip);
+export function scanForSonos(ip, {
+  signal = null, onProgress = null, concurrency = 40, timeoutMs = 1500, exclude = [],
+} = {}) {
+  const candidates = buildScanList(ip).filter((candidate) => !exclude.includes(`${candidate}:${SONOS_PORT}`));
   const total = candidates.length;
   const sweep = new AbortController();
   const onExternalAbort = () => sweep.abort();
@@ -242,7 +275,8 @@ export async function discoverSonos({ signal = null, onProgress = null, onStage 
   }
 
   onStage?.('scan');
-  const device = await scanForSonos(network.ip, { signal, onProgress });
+  const exclude = await getIgnoredHosts();
+  const device = await scanForSonos(network.ip, { signal, onProgress, exclude });
   if (!device || signal?.aborted) return null;
   return topologyFrom(device.host, 5000);
 }
@@ -260,6 +294,14 @@ export async function addSpeakerByAddress(input) {
   if (!device) {
     throw new SonosError('No Sonos speaker answered at that address.', { kind: 'network', host });
   }
+  // Adding a removed speaker back un-hides it and the rest of its system.
+  let household = [];
+  try {
+    household = (await getZoneGroups(host, { timeoutMs: 4000 })).flatMap((g) => g.members.map((m) => m.host));
+  } catch (_) {
+    household = [];
+  }
+  await restoreRemovedSpeakers([host, ...household]);
   const manual = await readList(MANUAL_HOSTS_KEY);
   await writeList(MANUAL_HOSTS_KEY, [host, ...manual.filter((h) => h !== host)].slice(0, MAX_KNOWN_HOSTS));
   return device;
