@@ -27,6 +27,7 @@ Rules that matter when changing it:
 - Same Wi-Fi/LAN as the speakers (the screen explains this when it can't find them).
 - iOS asks once for Local Network access (`NSLocalNetworkUsageDescription` in `Info.plist`).
 - If speakers sit on a different subnet/VLAN, use **+ → Add speaker by IP**; one speaker is enough.
+  Addresses added this way are listed in the same sheet under **Added by you**, each with a remove button.
 
 ## Tests
 
@@ -55,9 +56,23 @@ that answer the same local API a real Sonos does (fictional music, no sound).
    On the Android emulator the computer is **10.0.2.2**.
 3. Every command the app sends is printed in the simulator window.
 
-Commands in the simulator window: `state`, `offline kitchen` / `online kitchen` (room stops
-answering), `tv living` (TV audio, as when the TV turns on), `play bedroom` / `pause living`
-(change from "another app"), `help`.
+Music (all fictional, no sound): 11 albums / 48 songs, 4 playlists (incl. "Shuffle Everything"
+and "Random 20") and 5 radio stations, all in the Favorites tab. Some names are deliberately
+awkward: very long titles, `& < > "` characters, Arabic and Japanese. A 30-second-songs album
+shows tracks advancing on their own; a symphony has 10-20 minute movements for seeking.
+
+Commands in the simulator window:
+
+| Command | Does |
+|---|---|
+| `random bedroom 10` | replace the room's queue with 10 random songs and play |
+| `add bedroom 5` | add 5 random songs to the end of the queue |
+| `library` | list albums, playlists and stations |
+| `state` | show every room |
+| `offline kitchen` / `online kitchen` | room stops / starts answering |
+| `tv living` | TV audio, as when the TV turns on |
+| `play bedroom` / `pause living` | change playback as if from another app |
+| `help` | list commands |
 
 The simulator covers the API the app uses; real speakers can still differ (music services,
 error codes, timing), so check on real hardware before release.

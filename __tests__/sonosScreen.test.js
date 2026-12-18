@@ -4,7 +4,7 @@
  */
 import 'react-native';
 import React from 'react';
-import { Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -323,6 +323,45 @@ it('opens on the first room when nothing is playing and lets the user switch roo
     const seekCall = log.filter((c) => c.action === 'Seek').pop();
     expect(seekCall.body).toContain('<Unit>TRACK_NR</Unit><Target>2</Target>');
   } finally {
+    await act(async () => { tree.unmount(); });
+  }
+});
+
+it('lists speakers added by IP and removes them', async () => {
+  await AsyncStorage.setItem('@one/sonos/manualHosts', JSON.stringify(['192.168.1.40:1400']));
+  await AsyncStorage.setItem('@one/sonos/knownHosts', JSON.stringify(['192.168.1.40:1400', '192.168.1.20:1400']));
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  let tree;
+  await act(async () => {
+    tree = renderer.create(
+      <StoreContext.Provider value={{}}>
+        <SonosScreen navigation={{ goBack: jest.fn() }} />
+      </StoreContext.Provider>,
+    );
+  });
+  const root = tree.root;
+  try {
+    await waitFor(() => allText(root).includes('3 rooms · Home Wi-Fi'));
+    await press(root, 'Add speaker by IP');
+    await waitFor(() => allText(root).includes('Added by you'));
+    expect(allText(root)).toContain('192.168.1.40');
+
+    await press(root, 'Remove 192.168.1.40');
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Remove 192.168.1.40?',
+      'The app will stop connecting through Bedroom and search your network again.',
+      expect.any(Array),
+    );
+    const removeButton = alertSpy.mock.calls[0][2].find((b) => b.text === 'Remove');
+    await act(async () => { await removeButton.onPress(); });
+
+    expect(JSON.parse(await AsyncStorage.getItem('@one/sonos/manualHosts'))).toEqual([]);
+    await waitFor(() => allText(root).includes('Removed 192.168.1.40'));
+    await waitFor(() => !allText(root).includes('Added by you'));
+    // The system is still on the network, so the fresh search finds it again by scanning.
+    await waitFor(() => allText(root).includes('3 rooms · Home Wi-Fi'), 15000);
+  } finally {
+    alertSpy.mockRestore();
     await act(async () => { tree.unmount(); });
   }
 });

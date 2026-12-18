@@ -131,6 +131,41 @@ const ALBUMS = {
     title: 'Pulse Theory', artist: 'Kilo Static', colors: [[20, 20, 40], [255, 70, 140]],
     tracks: [['Voltage', 201], ['Afterimage', 189], ['Signal / Noise', 247]],
   },
+  desert: {
+    title: 'Desert Bloom', artist: 'Amira Sol', colors: [[240, 180, 90], [190, 70, 60]],
+    tracks: [['Dune Line', 229], ['Mirage', 204], ['Caravan at Dawn', 266], ['Oasis', 191], ['Sandglass', 238], ['Evening Call', 275]],
+  },
+  chill: {
+    title: 'Sunday Lo-Fi', artist: 'Beanbag Beats', colors: [[120, 170, 150], [40, 60, 80]],
+    tracks: [['Rainy Window', 142], ['Cold Brew', 128], ['Pages', 155], ['Slow Clouds', 137], ['Couch Fort', 149], ['Late Bus', 133], ['Lamp Light', 161], ['Nap Time', 144]],
+  },
+  symphony: {
+    title: 'Symphony No. 1 "Aurora"', artist: 'Aurora Philharmonic', colors: [[15, 40, 70], [130, 220, 200]],
+    tracks: [['I. Allegro con brio', 812], ['II. Adagio', 1034], ['III. Scherzo', 498], ['IV. Finale: Presto', 1187]],
+  },
+  tiny: {
+    title: 'Thirty Seconds', artist: 'Microsongs', colors: [[250, 230, 80], [250, 120, 40]],
+    tracks: [['Blink', 21], ['Hiccup', 27], ['Snap', 18], ['Jingle', 33], ['Outro', 25]],
+  },
+  // Names that test escaping, truncation and right-to-left / CJK text.
+  garage: {
+    title: 'Rock & Roll "Live" at Rick\'s <Garage>', artist: 'Volt & Rivet', colors: [[60, 60, 60], [230, 50, 50]],
+    tracks: [['Amp <Loud>', 203], ['"Encore" & Out', 247], ["Rick's Riff", 188]],
+  },
+  long: {
+    title: 'An Extremely Long Album Title That Should Be Truncated Nicely On Small Phone Screens',
+    artist: 'The Orchestra of Unreasonably Long Band Names and Their Many Friends',
+    colors: [[90, 60, 160], [250, 200, 230]],
+    tracks: [['A Track Whose Name Goes On And On And On Until It Surely Has To Wrap Or Be Cut Off', 305], ['Short', 180]],
+  },
+  arabic: {
+    title: 'رحلة', artist: 'ليلى حداد', colors: [[20, 90, 90], [220, 190, 120]],
+    tracks: [['صباح الخير', 214], ['قمر', 251], ['البحر', 236], ['طريق البيت', 199]],
+  },
+  japanese: {
+    title: '夜の街', artist: '野村 風', colors: [[30, 20, 60], [255, 120, 200]],
+    tracks: [['ネオン', 222], ['終電', 245], ['雨の音', 208], ['朝焼け', 263]],
+  },
 };
 
 const trackList = (albumKey) => ALBUMS[albumKey].tracks.map(([title, duration], i) => ({
@@ -143,6 +178,25 @@ const trackList = (albumKey) => ALBUMS[albumKey].tracks.map(([title, duration], 
   uri: `x-file-cifs://onesim/music/${albumKey}/${String(i + 1).padStart(2, '0')}.flac`,
 }));
 
+const ALL_TRACKS = Object.keys(ALBUMS).flatMap(trackList);
+const shuffled = (list) => {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+const randomTracks = (count) => Array.from({ length: count }, () => ALL_TRACKS[Math.floor(Math.random() * ALL_TRACKS.length)]);
+
+const PLAYLISTS = {
+  mix: { title: 'Morning Mix', colors: [[50, 210, 214], [240, 160, 120]], tracks: () => [trackList('neon')[1], trackList('quiet')[2], trackList('chill')[1], trackList('desert')[3], trackList('pulse')[0], trackList('neon')[3]] },
+  workout: { title: 'Workout', colors: [[255, 70, 140], [250, 200, 60]], tracks: () => [...trackList('pulse'), ...trackList('garage'), ...trackList('tiny')] },
+  everything: { title: 'Shuffle Everything', colors: [[111, 75, 216], [255, 120, 200]], tracks: () => shuffled(ALL_TRACKS) },
+  random: { title: 'Random 20', colors: [[40, 40, 40], [111, 75, 216]], tracks: () => randomTracks(20) },
+};
+
+// Stations with songs rotate "Artist - Title" every 30 s, like real radio metadata.
 const STATIONS = {
   jazz: {
     title: 'ONE Radio Jazz', uri: 'x-sonosapi-stream:s90001?sid=254&flags=8224&sn=0',
@@ -153,6 +207,21 @@ const STATIONS = {
     title: 'City News 24', uri: 'x-rincon-mp3radio://onesim/news.mp3',
     colors: [[30, 60, 120], [200, 210, 230]],
     songs: [],
+  },
+  lofi: {
+    title: 'Lo-Fi Beats 24/7', uri: 'x-sonosapi-hls:onesim-lofi?sid=284&flags=8232&sn=0',
+    colors: [[120, 170, 150], [250, 220, 180]],
+    songs: ['Beanbag Beats - Rainy Window', 'Beanbag Beats - Cold Brew', 'Desk Plant - Focus', 'Mellow Kettle - Steam'],
+  },
+  gulf: {
+    title: 'Gulf Breeze FM', uri: 'x-rincon-mp3radio://onesim/gulfbreeze.mp3',
+    colors: [[20, 120, 180], [250, 210, 120]],
+    songs: ['Amira Sol - Mirage', 'ليلى حداد - قمر', 'Harbor Lights - Saltwind', 'Kilo Static - Voltage'],
+  },
+  classics: {
+    title: 'Classic Hits Radio', uri: 'x-sonosapi-stream:s90005?sid=254&flags=8224&sn=0',
+    colors: [[180, 40, 60], [250, 230, 200]],
+    songs: ['Volt & Rivet - Rick\'s Riff', 'The Low Tides - Harbour Wall', 'Aurora Philharmonic - Finale'],
   },
 };
 
@@ -181,34 +250,56 @@ const containerDidl = (id, title, cls) => didlWrap(
   + '<desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">RINCON_AssociatedZPUDN</desc></item>',
 );
 
-/** "My Sonos" favorites: two stations, two albums, one playlist. */
+/** "My Sonos" favorites: stations, albums and playlists. */
+const radioFav = (key, description) => ({
+  kind: 'radio', key, title: STATIONS[key].title, description, uri: STATIONS[key].uri,
+  art: `/getaa?s=1&u=station-${key}`, resMD: stationDidl(key),
+});
+const albumFav = (key) => ({
+  kind: 'album', key, title: ALBUMS[key].title, description: `Album · ${ALBUMS[key].artist}`,
+  uri: `x-rincon-cpcontainer:1004206calbum-${key}`, art: `/getaa?s=1&u=album-${key}`,
+  resMD: containerDidl(`1004206calbum-${key}`, ALBUMS[key].title, 'object.container.album.musicAlbum'),
+});
+const playlistFav = (key, n) => ({
+  kind: 'playlist', key, title: PLAYLISTS[key].title, description: 'Sonos playlist',
+  uri: `file:///jffs/settings/savedqueues.rsq#${n}`, art: `/getaa?s=1&u=playlist-${key}`,
+  resMD: containerDidl(`SQ:${n}`, PLAYLISTS[key].title, 'object.container.playlistContainer'),
+});
+
 const FAVORITES = [
-  { kind: 'radio', key: 'jazz', title: STATIONS.jazz.title, description: 'Radio station', uri: STATIONS.jazz.uri, art: '/getaa?s=1&u=station-jazz', resMD: stationDidl('jazz') },
-  { kind: 'radio', key: 'news', title: STATIONS.news.title, description: 'Radio station', uri: STATIONS.news.uri, art: '/getaa?s=1&u=station-news', resMD: stationDidl('news') },
-  { kind: 'album', key: 'quiet', title: 'Quiet Hours', description: 'Album · Lena Marsh', uri: 'x-rincon-cpcontainer:1004206calbum-quiet', art: '/getaa?s=1&u=album-quiet', resMD: containerDidl('1004206calbum-quiet', 'Quiet Hours', 'object.container.album.musicAlbum') },
-  { kind: 'album', key: 'pulse', title: 'Pulse Theory', description: 'Album · Kilo Static', uri: 'x-rincon-cpcontainer:1004206calbum-pulse', art: '/getaa?s=1&u=album-pulse', resMD: containerDidl('1004206calbum-pulse', 'Pulse Theory', 'object.container.album.musicAlbum') },
-  { kind: 'playlist', key: 'mix', title: 'Morning Mix', description: 'Sonos playlist', uri: 'file:///jffs/settings/savedqueues.rsq#7', art: '/getaa?s=1&u=playlist-mix', resMD: containerDidl('SQ:7', 'Morning Mix', 'object.container.playlistContainer') },
+  radioFav('jazz', 'Radio station'),
+  radioFav('news', 'Radio station'),
+  radioFav('lofi', 'Radio station'),
+  radioFav('gulf', 'Radio station'),
+  radioFav('classics', 'Radio station'),
+  albumFav('quiet'),
+  albumFav('pulse'),
+  albumFav('desert'),
+  albumFav('chill'),
+  albumFav('symphony'),
+  albumFav('tiny'),
+  albumFav('garage'),
+  albumFav('long'),
+  albumFav('arabic'),
+  albumFav('japanese'),
+  playlistFav('mix', 7),
+  playlistFav('workout', 8),
+  playlistFav('everything', 9),
+  playlistFav('random', 10),
 ];
 
 const tracksForUri = (uri) => {
   const fav = FAVORITES.find((f) => f.uri === uri);
   if (fav?.kind === 'album') return trackList(fav.key);
-  if (fav?.kind === 'playlist') return [trackList('neon')[1], trackList('quiet')[2], trackList('pulse')[0], trackList('neon')[3]];
-  for (const key of Object.keys(ALBUMS)) {
-    const track = trackList(key).find((t) => t.uri === uri);
-    if (track) return [track];
-  }
-  return null;
+  if (fav?.kind === 'playlist') return PLAYLISTS[fav.key].tracks();
+  const track = ALL_TRACKS.find((t) => t.uri === uri);
+  return track ? [track] : null;
 };
 
-const ART = {
-  'album-neon': ALBUMS.neon.colors,
-  'album-quiet': ALBUMS.quiet.colors,
-  'album-pulse': ALBUMS.pulse.colors,
-  'station-jazz': STATIONS.jazz.colors,
-  'station-news': STATIONS.news.colors,
-  'playlist-mix': [[50, 210, 214], [240, 160, 120]],
-};
+const ART = {};
+Object.entries(ALBUMS).forEach(([key, album]) => { ART[`album-${key}`] = album.colors; });
+Object.entries(STATIONS).forEach(([key, station]) => { ART[`station-${key}`] = station.colors; });
+Object.entries(PLAYLISTS).forEach(([key, playlist]) => { ART[`playlist-${key}`] = playlist.colors; });
 
 /* ------------------------------------------------------------------ household state */
 
@@ -725,12 +816,14 @@ function printBanner() {
 
 const findRoom = (text) => Object.values(speakers).find((s) => s.name.toLowerCase().startsWith(String(text || '').toLowerCase().trim()));
 
-if (process.stdin.isTTY) {
+if (process.stdin.readable) {
   const rl = readline.createInterface({ input: process.stdin });
   rl.on('line', (line) => {
-    const [command, ...rest] = line.trim().split(/\s+/);
+    const [typed, ...rest] = line.trim().split(/\s+/);
+    const command = (typed || '').toLowerCase();
+    const count = /^\d+$/.test(rest[rest.length - 1] || '') ? Number(rest.pop()) : null;
     const room = findRoom(rest.join(' '));
-    switch ((command || '').toLowerCase()) {
+    switch (command) {
       case '':
         break;
       case 'help':
@@ -739,6 +832,9 @@ if (process.stdin.isTTY) {
         console.log('  online <room>       bring it back');
         console.log('  tv <room>           room switches to TV audio (as if the TV turned on)');
         console.log('  play <room> / pause <room>   change playback as if from another app');
+        console.log('  random <room> [n]   replace the queue with n random songs (default 15) and play');
+        console.log('  add <room> [n]      add n random songs (default 5) to the end of the queue');
+        console.log('  library             list the albums, playlists and stations');
         console.log('  quit');
         break;
       case 'state':
@@ -753,7 +849,7 @@ if (process.stdin.isTTY) {
       case 'offline':
       case 'online':
         if (!room) { console.log('  which room?'); break; }
-        room.offline = command.toLowerCase() === 'offline';
+        room.offline = command === 'offline';
         console.log(`  ${room.name} is ${room.offline ? 'offline' : 'online'}`);
         break;
       case 'tv': {
@@ -777,6 +873,28 @@ if (process.stdin.isTTY) {
         console.log(`  ${speakers[room.coordinator].name}: ${g.transport}`);
         break;
       }
+      case 'random':
+      case 'add': {
+        if (!room) { console.log('  which room?'); break; }
+        const g = groupState[room.coordinator];
+        const songs = randomTracks(count || (command === 'random' ? 15 : 5));
+        if (command === 'random' || g.source !== 'queue') {
+          Object.assign(g, { source: 'queue', queue: songs, index: 0, station: null, stream: null });
+          setPosition(g, 0);
+          g.transport = 'PLAYING';
+        } else {
+          g.queue.push(...songs);
+        }
+        console.log(`  ${speakers[room.coordinator].name}: ${g.queue.length} songs in the queue`);
+        songs.forEach((t) => console.log(`    ${t.title} · ${t.artist}`));
+        break;
+      }
+      case 'library':
+        Object.values(ALBUMS).forEach((a) => console.log(`  album     ${a.title} · ${a.artist} (${a.tracks.length} songs)`));
+        Object.values(PLAYLISTS).forEach((p) => console.log(`  playlist  ${p.title}`));
+        Object.values(STATIONS).forEach((st) => console.log(`  station   ${st.title}`));
+        console.log(`  ${ALL_TRACKS.length} songs in total; all are in the Favorites tab`);
+        break;
       case 'quit':
       case 'exit':
         process.exit(0);

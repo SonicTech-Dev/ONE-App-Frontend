@@ -24,9 +24,15 @@ import {
   toSonosTime,
 } from '../app/components/Smart/Sonos/sonosXml';
 import * as sonos from '../app/components/Smart/Sonos/sonosApi';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  addSpeakerByAddress,
   buildScanList,
   discoverSonos,
+  displayHost,
+  forgetHost,
+  getManualHosts,
+  getSavedHosts,
   isPrivateIpv4,
   normalizeHost,
   scanForSonos,
@@ -460,5 +466,27 @@ describe('sonosDiscovery', () => {
   it('asks for Wi-Fi when the phone is on mobile data', async () => {
     NetInfo.fetch.mockResolvedValue({ type: 'cellular', details: {} });
     await expect(discoverSonos()).rejects.toMatchObject({ kind: 'no-wifi' });
+  });
+
+  it('adds and removes speakers typed by the user', async () => {
+    await AsyncStorage.clear();
+    await AsyncStorage.setItem('@one/sonos/knownHosts', JSON.stringify(['192.168.1.20:1400', '192.168.1.40:1400']));
+    on(null, { body: DEVICE_DESCRIPTION }, /^http:\/\/192\.168\.1\.40:1400\/xml\/device_description\.xml$/);
+    on(null, { body: DEVICE_DESCRIPTION }, /^http:\/\/192\.168\.1\.41:1400\/xml\/device_description\.xml$/);
+    await addSpeakerByAddress('192.168.1.40');
+    await addSpeakerByAddress('192.168.1.41');
+    expect(await getManualHosts()).toEqual(['192.168.1.41:1400', '192.168.1.40:1400']);
+
+    // Removing one address keeps the rest of what the app knows.
+    await forgetHost('192.168.1.41:1400');
+    expect(await getManualHosts()).toEqual(['192.168.1.40:1400']);
+    expect(await getSavedHosts()).toEqual(['192.168.1.40:1400', '192.168.1.20:1400']);
+
+    // Removing the address the current system came through forgets that system too.
+    await forgetHost('192.168.1.40:1400', { forgetHousehold: true });
+    expect(await getSavedHosts()).toEqual([]);
+
+    expect(displayHost('192.168.1.40:1400')).toBe('192.168.1.40');
+    expect(displayHost('192.168.1.40:1401')).toBe('192.168.1.40:1401');
   });
 });

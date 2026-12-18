@@ -3,7 +3,9 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
 import * as sonos from './sonosApi';
-import { addSpeakerByAddress, discoverSonos, rememberHosts } from './sonosDiscovery';
+import {
+  addSpeakerByAddress, discoverSonos, displayHost, forgetHost, getManualHosts, rememberHosts,
+} from './sonosDiscovery';
 
 const POLL_MS = 2500;
 const ALL_GROUPS_EVERY_TICKS = 3; // other rooms refresh every ~7.5 s, the selected one every tick
@@ -62,6 +64,7 @@ export default function useSonosSystem() {
   const [favorites, setFavorites] = useState({ items: [], total: 0, loading: false, loaded: false, error: null });
   const [queue, setQueue] = useState({ key: null, items: [], total: 0, loading: false, loaded: false, error: null });
   const [notice, setNotice] = useState(null);
+  const [manualHosts, setManualHosts] = useState([]);
 
   const mountedRef = useRef(true);
   const phaseRef = useRef(phase);
@@ -753,10 +756,29 @@ export default function useSonosSystem() {
 
   /* ---------------------------------------------------------------- misc */
 
+  const refreshManualHosts = useCallback(async () => {
+    const list = await getManualHosts();
+    if (mountedRef.current) setManualHosts(list);
+  }, []);
+
+  useEffect(() => {
+    refreshManualHosts();
+  }, [refreshManualHosts]);
+
   const addSpeaker = useCallback(async (address) => {
     await addSpeakerByAddress(address); // throws a user-readable SonosError
+    refreshManualHosts();
     discover();
-  }, [discover]);
+  }, [discover, refreshManualHosts]);
+
+  /** Forgets an address added by hand; if the current system was reached through it, searches again. */
+  const removeSpeaker = useCallback(async (host) => {
+    const inUse = groupsRef.current.some((g) => g.members.some((m) => m.host === host));
+    await forgetHost(host, { forgetHousehold: inUse });
+    await refreshManualHosts();
+    showNotice(`Removed ${displayHost(host)}`, 'success');
+    if (inUse) discover();
+  }, [discover, refreshManualHosts, showNotice]);
 
   const refreshAll = useCallback(async () => {
     if (phaseRef.current !== 'ready') {
@@ -805,5 +827,7 @@ export default function useSonosSystem() {
     setEqualizer,
     applyGroupMembers,
     addSpeaker,
+    manualHosts,
+    removeSpeaker,
   };
 }

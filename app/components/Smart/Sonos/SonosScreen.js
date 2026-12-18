@@ -221,7 +221,14 @@ export default function SonosScreen({ navigation }) {
         onMemberVolume={sonos.setMemberVolume}
         onToggleMemberMute={sonos.toggleMemberMute}
       />
-      <AddSpeakerSheet visible={addSheetOpen} onClose={() => setAddSheetOpen(false)} onSubmit={sonos.addSpeaker} />
+      <AddSpeakerSheet
+        visible={addSheetOpen}
+        onClose={() => setAddSheetOpen(false)}
+        onSubmit={sonos.addSpeaker}
+        savedHosts={sonos.manualHosts}
+        groups={sonos.groups}
+        onRemove={sonos.removeSpeaker}
+      />
     </Screen>
   );
 }

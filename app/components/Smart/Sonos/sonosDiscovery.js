@@ -76,6 +76,29 @@ export async function rememberHosts(hosts) {
   if (unique.length) await writeList(KNOWN_HOSTS_KEY, unique);
 }
 
+/** Addresses the user added by hand, newest first. */
+export function getManualHosts() {
+  return readList(MANUAL_HOSTS_KEY);
+}
+
+/**
+ * Stops the app connecting to an address the user added. With `forgetHousehold` the
+ * remembered addresses of the current system are dropped too, so the next search
+ * starts fresh instead of reconnecting through them.
+ */
+export async function forgetHost(host, { forgetHousehold = false } = {}) {
+  const target = normalizeHost(host);
+  if (!target) return;
+  const [manual, known] = await Promise.all([readList(MANUAL_HOSTS_KEY), readList(KNOWN_HOSTS_KEY)]);
+  await writeList(MANUAL_HOSTS_KEY, manual.filter((h) => h !== target));
+  await writeList(KNOWN_HOSTS_KEY, forgetHousehold ? [] : known.filter((h) => h !== target));
+}
+
+/** "192.168.1.40:1400" -> "192.168.1.40"; other ports are kept. */
+export function displayHost(host) {
+  return String(host || '').replace(new RegExp(`:${SONOS_PORT}$`), '');
+}
+
 export async function getSavedHosts() {
   const [manual, known] = await Promise.all([readList(MANUAL_HOSTS_KEY), readList(KNOWN_HOSTS_KEY)]);
   return [...new Set([...manual, ...known])];
