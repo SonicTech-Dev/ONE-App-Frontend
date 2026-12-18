@@ -48,11 +48,11 @@ const SERVICES = {
 // UPnP error codes Sonos returns most often, phrased for residents rather than engineers.
 const UPNP_ERRORS = {
   701: "That isn't available for what's playing right now.",
-  711: 'That source cannot be played on Sonos.',
+  // UPnP AVTransport codes; 800 is Sonos-specific (sent to a room that no longer leads its group).
+  711: "That track or position isn't available any more.",
   712: "Shuffle and repeat aren't available for this source.",
   714: 'That source cannot be played on Sonos.',
-  718: 'That position is outside the track.',
-  800: 'The speaker is busy. Please try again.',
+  800: 'Your rooms were just regrouped. Please try again.',
   402: 'The speaker rejected the request.',
 };
 
@@ -413,7 +413,8 @@ export function buildNowPlaying(host, transportState, position, media) {
   if (!trackUri && !mediaUri) source = 'none';
   else if (/^x-sonos-htastream:/i.test(trackUri) || /^x-sonos-htastream:/i.test(mediaUri)) source = 'tv';
   else if (/^x-rincon-stream:/i.test(trackUri) || /^x-rincon-stream:/i.test(mediaUri)) source = 'linein';
-  else if (/^x-rincon-queue:/i.test(mediaUri)) source = 'queue';
+  // A cleared queue keeps its x-rincon-queue URI but has nothing left to play.
+  else if (/^x-rincon-queue:/i.test(mediaUri)) source = media?.trackCount === 0 && !trackUri ? 'none' : 'queue';
   else if (
     RADIO_URI.test(mediaUri)
     || RADIO_URI.test(trackUri)

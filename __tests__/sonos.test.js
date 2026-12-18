@@ -385,6 +385,11 @@ describe('buildNowPlaying', () => {
       .toMatchObject({ source: 'none', title: '', artUrl: null, canSkip: false });
   });
 
+  it('treats a cleared queue as nothing playing', () => {
+    expect(sonos.buildNowPlaying(host, 'STOPPED', { uri: '' }, { uri: 'x-rincon-queue:RINCON_ARC01400#0', trackCount: 0 }))
+      .toMatchObject({ source: 'none', title: '', canSkip: false });
+  });
+
   it('combines the three transport calls in getNowPlaying', async () => {
     on('GetTransportInfo', { body: soapResponse('GetTransportInfo', AVT, '<CurrentTransportState>PAUSED_PLAYBACK</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed>') });
     const didl = '<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/"><item id="-1" parentID="-1"><dc:title>So What</dc:title><dc:creator>Miles Davis</dc:creator><upnp:album>Kind of Blue</upnp:album></item></DIDL-Lite>';

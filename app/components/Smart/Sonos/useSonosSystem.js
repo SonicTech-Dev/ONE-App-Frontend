@@ -381,7 +381,8 @@ export default function useSonosSystem() {
     let tick = 0;
     const loop = async () => {
       if (!active) return;
-      if (phaseRef.current === 'ready' && appStateRef.current === 'active') {
+      // Only skip while backgrounded: currentState can be 'unknown' at launch and must not stall polling.
+      if (phaseRef.current === 'ready' && appStateRef.current !== 'background') {
         tick += 1;
         try {
           await Promise.all([pollStatuses(tick % ALL_GROUPS_EVERY_TICKS === 1), pollDetail()]);

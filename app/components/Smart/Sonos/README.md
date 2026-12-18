@@ -32,3 +32,32 @@ Rules that matter when changing it:
 
 `__tests__/sonos.test.js` (protocol/parsing) and `__tests__/sonosScreen.test.js`
 (the real screen against a simulated household). Run `npx jest __tests__/sonos`.
+
+`__tests__/sonosSimulator.int.test.js` is an opt-in live test: it starts the simulator
+below and drives the real screen over real HTTP, including the network scan.
+Run it with `SONOS_SIM=1 npx jest sonosSimulator` (PowerShell: `$env:SONOS_SIM=1; npx jest sonosSimulator`).
+
+## Testing without a Sonos speaker
+
+`npm run sonos:sim` starts `tools/sonos-simulator.js`: three fake rooms on this computer
+that answer the same local API a real Sonos does (fictional music, no sound).
+
+| Room        | Model         | Port | Starts as                         |
+|-------------|---------------|------|-----------------------------------|
+| Living Room | Sonos Arc     | 1400 | playing an album, grouped with Kitchen |
+| Kitchen     | Sonos One     | 1401 | in Living Room's group            |
+| Bedroom     | Sonos Era 100 | 1402 | idle                              |
+
+1. Run `npm run sonos:sim` on a computer on the same Wi-Fi as the phone. The first time,
+   allow Node.js through Windows Firewall on **Private** networks.
+2. Open Smart → Sonos in the app. It finds the simulator by scanning port 1400; if not,
+   use **+ → Add speaker by IP** with the address the simulator prints.
+   On the Android emulator the computer is **10.0.2.2**.
+3. Every command the app sends is printed in the simulator window.
+
+Commands in the simulator window: `state`, `offline kitchen` / `online kitchen` (room stops
+answering), `tv living` (TV audio, as when the TV turns on), `play bedroom` / `pause living`
+(change from "another app"), `help`.
+
+The simulator covers the API the app uses; real speakers can still differ (music services,
+error codes, timing), so check on real hardware before release.
